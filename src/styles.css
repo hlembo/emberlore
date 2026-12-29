@@ -1,0 +1,138 @@
+:root {
+  color-scheme: dark;
+  --bg: #100e0c;
+  --bg-2: #181410;
+  --panel: #211b16;
+  --line: #3a3028;
+  --ember: #e08a45;
+  --ember-2: #f0b06a;
+  --gold: #d4b483;
+  --cream: #f6efe4;
+  --muted: #b7aa9c;
+  --danger: #d27262;
+  --shadow: 0 18px 50px rgba(0, 0, 0, 0.28);
+  font-family: "Avenir Next", "Segoe UI", sans-serif;
+  background: var(--bg);
+  color: var(--cream);
+}
+
+* { box-sizing: border-box; }
+html, body, #root { margin: 0; height: 100%; background: var(--bg); overflow: hidden; }
+.app { height: 100%; display: flex; flex-direction: column; }
+button, input, textarea, select { font: inherit; color: inherit; }
+button {
+  background: #2a231d;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  padding: 0.45rem 0.85rem;
+  cursor: pointer;
+}
+button.primary { background: var(--ember); color: #1a120c; border-color: transparent; font-weight: 650; }
+button.active, button:hover { border-color: var(--ember); }
+button:disabled { opacity: 0.5; cursor: default; }
+input, textarea, select {
+  width: 100%;
+  background: #120f0d;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 0.65rem 0.75rem;
+}
+.tts-bar select { width: min(280px, 100%); }
+.tts-bar { padding-top: 0.45rem; padding-bottom: 0.45rem; }
+label { display: grid; gap: 0.35rem; color: var(--muted); font-size: 0.92rem; }
+h1, h2, strong { color: var(--cream); }
+.muted, .eyebrow { color: var(--muted); }
+.eyebrow { letter-spacing: 0.08em; text-transform: uppercase; font-size: 0.75rem; }
+.error { color: var(--danger); }
+.boot, .setup, .library, .wizard, .settings { padding: 2rem 2.2rem 3rem; }
+.setup, .library, .wizard, .settings { overflow: auto; flex: 1; min-height: 0; }
+.boot { min-height: 100vh; display: grid; place-content: center; justify-items: center; gap: 1rem; }
+.boot img, .brand img { width: 42px; height: 42px; border-radius: 12px; }
+
+.titlebar {
+  height: 64px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 1.2rem 0 5.2rem;
+  border-bottom: 1px solid var(--line);
+  background: rgba(16, 14, 12, 0.92);
+  -webkit-app-region: drag;
+}
+.titlebar button, .titlebar nav { -webkit-app-region: no-drag; }
+.brand { display: flex; gap: 0.75rem; align-items: center; }
+.brand span { display: block; color: var(--muted); font-size: 0.8rem; }
+.titlebar nav { display: flex; gap: 0.5rem; }
+
+.hero-card, .world-card, .adventure-row, .mini, .side, .story-col {
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 22px;
+  box-shadow: var(--shadow);
+}
+.hero-card { padding: 2rem; max-width: 1180px; }
+.setup-grid, .world-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1rem; margin-top: 1.4rem; }
+.setup-grid article, .world-card { background: var(--bg-2); border-radius: 18px; padding: 1rem; border: 1px solid var(--line); }
+.library { display: grid; gap: 2rem; }
+.section-head, .play-head, .row, .modes, .tts-bar { display: flex; gap: 0.6rem; align-items: center; flex-wrap: wrap; }
+.adventure-list { display: grid; gap: 0.7rem; }
+.adventure-row { display: flex; justify-content: space-between; gap: 1rem; padding: 0.9rem 1rem; align-items: center; }
+.linkish { background: transparent; border: 0; text-align: left; display: grid; gap: 0.2rem; padding: 0; }
+.linkish span { color: var(--muted); font-size: 0.85rem; }
+.world-card { display: grid; gap: 0.6rem; align-content: start; }
+.wizard, .settings { max-width: 860px; display: grid; gap: 0.9rem; }
+.settings section, .stack { display: grid; gap: 0.75rem; }
+.check { display: flex; align-items: center; gap: 0.5rem; }
+.check input { width: auto; }
+.chips { display: flex; flex-wrap: wrap; gap: 0.4rem; }
+
+.play {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 340px;
+  gap: 1rem;
+  padding: 1rem 1.2rem 1.2rem;
+  flex: 1;
+  min-height: 0;
+}
+.story-col { display: grid; grid-template-rows: auto minmax(0, 1fr) auto auto auto; min-height: 0; height: 100%; overflow: hidden; }
+.play-head { padding: 1rem 1.1rem 0.4rem; justify-content: space-between; }
+.play-head h1 { margin: 0; font-family: "Iowan Old Style", Palatino, Georgia, serif; font-size: 1.6rem; }
+.play-head p { margin: 0.15rem 0 0; color: var(--muted); }
+.story { overflow: auto; padding: 0.4rem 1.4rem 1rem; }
+.story article { margin: 0 0 1.1rem; }
+.story-text, .player-line {
+  font-family: "Iowan Old Style", Palatino, Georgia, serif;
+  font-size: 1.18rem;
+  line-height: 1.65;
+  margin: 0;
+}
+.player-line { color: var(--gold); font-style: italic; }
+.spoken { background: rgba(224, 138, 69, 0.28); border-radius: 4px; }
+.dice { color: var(--ember-2); font-size: 0.85rem; }
+.scene { width: min(100%, 520px); border-radius: 16px; margin-top: 0.6rem; }
+.edit { margin-top: 0.35rem; padding: 0.2rem 0.6rem; font-size: 0.8rem; }
+.tts-bar, .suggestions, .composer { padding: 0.7rem 1rem; border-top: 1px solid var(--line); }
+.suggestions { display: grid; grid-template-columns: 1fr 1fr; gap: 0.5rem; }
+.suggestions button { border-radius: 14px; text-align: left; }
+.suggestions kbd { color: var(--ember-2); margin-right: 0.35rem; }
+.composer { display: grid; grid-template-columns: auto 1fr auto; gap: 0.6rem; align-items: end; }
+.modes button { text-transform: capitalize; }
+.side { padding: 0.9rem; overflow: auto; min-height: 0; }
+.side .modes { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.side .modes button { padding-inline: 0.4rem; }
+.mini { padding: 0.7rem; display: grid; gap: 0.4rem; box-shadow: none; }
+.banner { margin: 0.8rem 1.2rem 0; padding: 0.7rem 1rem; border-radius: 12px; background: #3a2418; }
+.speed { display: flex; align-items: center; gap: 0.4rem; width: auto; }
+.speed input { width: 110px; }
+
+@media (min-width: 1800px) {
+  .play { grid-template-columns: minmax(0, 1fr) 400px; padding-left: 8vw; padding-right: 8vw; }
+  .story-text, .player-line { font-size: 1.28rem; }
+  .world-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+
+@media (max-width: 1180px) {
+  .play { grid-template-columns: 1fr; }
+  .setup-grid, .world-grid, .suggestions { grid-template-columns: 1fr; }
+  .composer { grid-template-columns: 1fr; }
+}
