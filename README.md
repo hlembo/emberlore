@@ -14,7 +14,7 @@ Emberlore ships with no keys. A built-in demo narrator lets you learn the desk b
 
 ## Install the Mac build
 
-1. Open `Emberlore-1.0.0-arm64.dmg` or unzip `Emberlore-1.0.0-arm64-mac.zip`.
+1. Open `Emberlore-1.0.1-arm64.dmg` or unzip `Emberlore-1.0.1-arm64-mac.zip`.
 2. Drag **Emberlore** to Applications if you are using the disk image.
 3. The build is unsigned. In Finder, right-click **Emberlore** and choose **Open**. Confirm **Open** again if macOS asks.
 4. If macOS still blocks the app, open **System Settings → Privacy & Security** and choose **Open Anyway**.
@@ -53,6 +53,12 @@ EMBERLORE_DEV_URL=http://127.0.0.1:5173 npx electron .
 
 Ollama listens on `http://127.0.0.1:11434` by default.
 
+Emberlore sends `options.num_ctx` on every Ollama request. The default is 16,384 tokens. You can change it in Settings. A larger context uses more memory. On an 18 GB Mac, 16,384 is a sensible starting point for a model such as mistral-nemo. If the Mac starts swapping, lower it.
+
+Each turn keeps the world setup, including the opening scene, plus characters, triggered story cards, plot essentials, the author's note, and the running summary. Recent turns fill whatever room is left. When older turns fall out of that window, Emberlore updates the summary so early events stay available in compressed form.
+
+**View context**, or **View → Prompt Viewer**, opens a separate window. It shows the last 20 requests, the labeled prompt sections, token counts, request options, the raw JSON, and the streamed reply.
+
 ### Cloud keys
 
 Open **Settings** and paste a key for the provider you want. Emberlore stores keys with Electron safe storage, which uses the macOS Keychain when it is available. Keys are never written into this repository.
@@ -68,7 +74,9 @@ Set the custom endpoint to the base URL, including `/v1` when the provider expec
 
 ## Play
 
-- **Do** records an action. **Say** records speech. **Story** lets you write narration of your own.
+- **Do** records an action. **Say** records speech. **Story** lets you write what happens. Story mode is canon: if you write that the character dies, the character dies.
+- Consequences follow choices. A reckless action can fail, and death or another ending opens a screen with Retry last turn, Restart, and New story. Turn on respawning for an adventure if you want the story to continue after death.
+- Suggested actions are generated again each turn from the latest passage, your recent choices, and the summary. They follow the style of play.
 - After each passage, Emberlore shows up to four suggested actions. Click one, or type anything else.
 - **Continue** asks the narrator to move the scene without a new action.
 - **Retry** asks for another version of the latest passage.

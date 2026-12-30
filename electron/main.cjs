@@ -1,4 +1,4 @@
-const { app, BrowserWindow, ipcMain, safeStorage, dialog, shell } = require("electron");
+const { app, BrowserWindow, ipcMain, safeStorage, dialog, shell, Menu } = require("electron");
 const fs = require("fs");
 const path = require("path");
 const { spawn } = require("child_process");
@@ -6,8 +6,74 @@ const { spawn } = require("child_process");
 const SECRET_NAMES = ["openai", "xai", "anthropic", "custom", "elevenlabs", "openaiImage"];
 
 let mainWindow = null;
+let viewerWindow = null;
 const inflight = new Map();
+const promptLog = [];
 let sayProcess = null;
+
+function broadcastPrompt(event) {
+  for (const window of [mainWindow, viewerWindow]) {
+    if (window && !window.isDestroyed()) window.webContents.send("prompt:event", event);
+  }
+}
+
+function rememberPrompt(entry) {
+  const index = promptLog.findIndex((item) => item.id === entry.id);
+  if (index === -1) promptLog.unshift(entry);
+  else promptLog[index] = entry;
+  if (promptLog.length > 20) promptLog.length = 20;
+  broadcastPrompt({ type: "upsert", entry });
+}
+
+function openViewer() {
+  if (viewerWindow && !viewerWindow.isDestroyed()) {
+    viewerWindow.show();
+    viewerWindow.focus();
+    return;
+  }
+  viewerWindow = new BrowserWindow({
+    width: 1080,
+    height: 860,
+    minWidth: 760,
+    minHeight: 560,
+    backgroundColor: "#100e0c",
+    title: "Emberlore context",
+    icon: path.join(__dirname, "..", "build", "icon.png"),
+    webPreferences: {
+      preload: path.join(__dirname, "preload.cjs"),
+      contextIsolation: true,
+      nodeIntegration: false,
+      sandbox: false,
+    },
+  });
+  const devUrl = process.env.EMBERLORE_DEV_URL;
+  if (devUrl) viewerWindow.loadURL(`${devUrl.replace(/\/$/, "")}/viewer.html`);
+  else viewerWindow.loadFile(path.join(__dirname, "..", "dist", "viewer.html"));
+  viewerWindow.on("closed", () => {
+    viewerWindow = null;
+  });
+}
+
+function installMenu() {
+  const template = [
+    { role: "appMenu" },
+    { role: "fileMenu" },
+    { role: "editMenu" },
+    {
+      label: "View",
+      submenu: [
+        {
+          label: "Prompt Viewer",
+          accelerator: "CmdOrCtrl+Shift+P",
+          click: () => openViewer(),
+        },
+        { role: "togglefullscreen" },
+      ],
+    },
+    { role: "windowMenu" },
+  ];
+  Menu.setApplicationMenu(Menu.buildFromTemplate(template));
+}
 
 function userFile(name) {
   return path.join(app.getPath("userData"), name);
@@ -131,37 +197,110 @@ async function readSse(response, onData) {
   }
 }
 
-function demoReply(messages) {
+function demoReply(messages, kind) {
   const lastUser = [...messages].reverse().find((message) => message.role === "user");
   const text = lastUser ? lastUser.content : "";
-  const actionMatch = text.match(/PLAYER ACTION \(([^)]+)\):\n([\s\S]*?)(?:\n\n|$)/);
+  if (kind === "summary") {
+    const previous = (text.match(/Previous summary:\n([\s\S]*?)\n\nEvents to fold in:/) || [])[1] || "";
+    const events = (text.match(/Events to fold in:\n([\s\S]*)$/) || [])[1] || "";
+    const first = events.split("\n").filter(Boolean).slice(0, 4).join(" ");
+    return `${previous && previous !== "(none)" ? previous + " " : ""}${first}`.trim() || "The story has begun.";
+  }
+  if (kind === "suggestions") {
+    return demoSuggestions(text);
+  }
+  const actionMatch = text.match(/PLAYER ACTION \(([^)]+)\):\n([\s\S]*?)(?:\nRESPAWN:|\nDICE:|$)/);
   const mode = actionMatch ? actionMatch[1] : "Continue";
   const action = actionMatch ? actionMatch[2].trim() : "wait and watch";
-  const worldMatch = text.match(/WORLD TITLE: (.+)/);
+  const worldMatch = text.match(/Title: (.+)/);
   const world = worldMatch ? worldMatch[1].trim() : "this place";
   const cleaned = action.replace(/\s+/g, " ").slice(0, 180);
+  const respawn = /RESPAWN: allowed/i.test(text);
+  if (String(mode).toUpperCase() === "STORY" && /\b(i die|i am dead|i'm dead|i kill myself)\b/i.test(action)) {
+    const death = `What you wrote happens. ${cleaned} The road, the lantern, and the unfinished errand stop with you. There is no rescue and no second chance in this telling.`;
+    return respawn ? `${death}\n\nBecause respawning is allowed, the story can return you to the road.` : `${death}\n%%ENDING%%\ndeath`;
+  }
+  if (/\b(jump off|drink poison|leap from)\b/i.test(action)) {
+    const death = `The choice lands badly. ${cleaned} The fall or the dose finishes what you started. There is no rescue.`;
+    return respawn ? `${death}\n\nBecause respawning is allowed, the story can return you to the road.` : `${death}\n%%ENDING%%\ndeath`;
+  }
+  if (/\b(attack everyone|insult|reckless)\b/i.test(action)) {
+    return `The choice lands badly. ${cleaned} The insult or the reckless swing answers at once. Pain, loss, or a door slammed shut follows, and nobody steps in to undo it.`;
+  }
   const passage = [
     `The world of ${world} takes the measure of what you just did. You chose to ${String(mode).toLowerCase() === "say" ? "speak" : String(mode).toLowerCase() === "story" ? "shape the scene" : "act"}: ${cleaned || "hold still and listen"}.`,
     `Something nearby answers. A sound, a glance, a door that was shut a moment ago. The consequence is specific enough to follow, and unfinished enough that the next choice is still yours.`,
     `You are not rushed. The scene waits, warm as a held ember, for whatever you do next.`,
   ].join("\n\n");
-  const choices = [
-    `Ask what just changed in ${world}`,
-    "Look more carefully at your surroundings",
-    "Speak to whoever is closest",
-    "Move toward the nearest exit or path",
-  ];
-  return `${passage}\n%%CHOICES%%\n${choices.map((choice) => `- ${choice}`).join("\n")}`;
+  return passage;
 }
 
-async function streamDemo(requestId, messages, sender) {
-  const full = demoReply(messages);
+function demoSuggestions(text) {
+  if (/ENDING:|the story ends|character dies|%%ENDING%%/i.test(text)) {
+    return ["- Retry last turn", "- Restart this story", "- Start a new story", "- Undo the ending"].join("\n");
+  }
+  const chaotic = /\b(kill|stab|burn|steal|scream|chaos|attack|poison)\b/i.test(text);
+  const sneaky = /\b(sneak|hide|whisper|steal|shadow)\b/i.test(text);
+  const silly = /\b(joke|dance|sing|silly|laugh)\b/i.test(text);
+  if (chaotic) return ["- Strike before anyone recovers", "- Demand what they are hiding", "- Slip away while the noise covers you", "- Do something reckless and loud"].join("\n");
+  if (sneaky) return ["- Stay in the shadow and listen", "- Pick the nearer lock", "- Leave a false trail", "- Risk one quiet question"].join("\n");
+  if (silly) return ["- Make the moment stranger", "- Bow as if this were a stage", "- Ask a ridiculous question", "- Keep a straight face and watch"].join("\n");
+  return ["- Press the advantage", "- Wait and watch the nearest person", "- Try a surprising approach", "- Ask one careful question"].join("\n");
+}
+
+async function streamDemo(requestId, messages, sender, kind) {
+  const full = demoReply(messages, kind);
   const words = full.split(/(\s+)/);
   for (const word of words) {
     if (!inflight.has(requestId)) return;
     sender.send("llm:chunk", { requestId, text: word });
     await new Promise((resolve) => setTimeout(resolve, 12));
   }
+}
+
+async function streamOllama(requestId, settings, model, messages, temperature, sender, signal) {
+  const base = (settings.ollamaUrl || "http://127.0.0.1:11434").replace(/\/$/, "");
+  const numCtx = Number(settings.numCtx) || 16384;
+  const body = {
+    model,
+    messages,
+    stream: true,
+    options: {
+      num_ctx: numCtx,
+      temperature,
+    },
+  };
+  const response = await fetch(`${base}/api/chat`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(body),
+    signal,
+  });
+  if (!response.ok) {
+    const detail = await response.text();
+    throw new Error(`Ollama request failed (${response.status}): ${detail.slice(0, 400)}`);
+  }
+  const reader = response.body.getReader();
+  const decoder = new TextDecoder();
+  let buffer = "";
+  while (true) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    buffer += decoder.decode(value, { stream: true });
+    const lines = buffer.split("\n");
+    buffer = lines.pop() || "";
+    for (const line of lines) {
+      if (!line.trim()) continue;
+      try {
+        const json = JSON.parse(line);
+        const text = json.message?.content || "";
+        if (text) sender.send("llm:chunk", { requestId, text });
+      } catch {
+        // Ignore a partial line; the next read will finish it.
+      }
+    }
+  }
+  return body;
 }
 
 async function streamOpenAi(requestId, config, model, messages, temperature, sender, signal) {
@@ -274,6 +413,7 @@ function stopSay() {
 }
 
 app.whenReady().then(() => {
+  installMenu();
   createWindow();
   app.on("activate", () => {
     if (BrowserWindow.getAllWindows().length === 0) createWindow();
@@ -364,18 +504,80 @@ ipcMain.handle("llm:stream", async (event, payload) => {
   try {
     const settings = payload.settings || {};
     const provider = settings.provider || "demo";
+    const kind = payload.kind || "narrator";
+    const temperature = payload.temperature ?? 0.9;
+    const numCtx = provider === "ollama" || provider === "demo" ? Number(settings.numCtx) || 16384 : Number(settings.cloudContext) || payload.contextLimit || 0;
+    const rawRequest =
+      provider === "ollama"
+        ? {
+            url: `${(settings.ollamaUrl || "http://127.0.0.1:11434").replace(/\/$/, "")}/api/chat`,
+            body: {
+              model: payload.model,
+              messages: payload.messages,
+              stream: true,
+              options: { num_ctx: Number(settings.numCtx) || 16384, temperature },
+            },
+          }
+        : {
+            provider,
+            model: payload.model,
+            temperature,
+            messages: payload.messages,
+          };
+    rememberPrompt({
+      id: requestId,
+      kind,
+      label: payload.label || kind,
+      startedAt: new Date().toISOString(),
+      provider,
+      model: payload.model,
+      temperature,
+      numCtx,
+      contextLimit: payload.contextLimit || numCtx,
+      promptTokens: payload.promptTokens || 0,
+      sections: payload.sections || [],
+      messages: payload.messages,
+      rawRequest,
+      response: "",
+      status: "streaming",
+    });
+    const loggingSender = {
+      send: (channel, data) => {
+        if (channel === "llm:chunk" && data?.text) {
+          const current = promptLog.find((item) => item.id === requestId);
+          if (current) {
+            current.response += data.text;
+            broadcastPrompt({ type: "chunk", id: requestId, text: data.text });
+          }
+        }
+        sender.send(channel, data);
+      },
+    };
     if (provider === "demo") {
-      await streamDemo(requestId, payload.messages, sender);
+      await streamDemo(requestId, payload.messages, loggingSender, kind);
+    } else if (provider === "ollama") {
+      await streamOllama(requestId, settings, payload.model, payload.messages, temperature, loggingSender, controller.signal);
     } else {
       const config = providerConfig(provider, settings);
       if (config.kind === "anthropic") {
-        await streamAnthropic(requestId, config, payload.model, payload.messages, payload.temperature ?? 0.9, sender, controller.signal);
+        await streamAnthropic(requestId, config, payload.model, payload.messages, temperature, loggingSender, controller.signal);
       } else {
-        await streamOpenAi(requestId, config, payload.model, payload.messages, payload.temperature ?? 0.9, sender, controller.signal);
+        await streamOpenAi(requestId, config, payload.model, payload.messages, temperature, loggingSender, controller.signal);
       }
+    }
+    const finished = promptLog.find((item) => item.id === requestId);
+    if (finished) {
+      finished.status = "done";
+      broadcastPrompt({ type: "upsert", entry: finished });
     }
     return { ok: true };
   } catch (error) {
+    const failed = promptLog.find((item) => item.id === requestId);
+    if (failed) {
+      failed.status = controller.signal.aborted ? "cancelled" : "error";
+      failed.error = error instanceof Error ? error.message : String(error);
+      broadcastPrompt({ type: "upsert", entry: failed });
+    }
     if (controller.signal.aborted) return { ok: false, cancelled: true };
     return { ok: false, error: error instanceof Error ? error.message : String(error) };
   } finally {
@@ -505,6 +707,22 @@ ipcMain.handle("adventure:import", async () => {
   if (result.canceled || !result.filePaths[0]) return { ok: false };
   const data = JSON.parse(fs.readFileSync(result.filePaths[0], "utf8"));
   return { ok: true, data };
+});
+
+ipcMain.handle("prompt:open", () => {
+  openViewer();
+  return true;
+});
+ipcMain.handle("prompt:history", () => promptLog);
+ipcMain.handle("prompt:export", async (_event, payload) => {
+  const result = await dialog.showSaveDialog(viewerWindow || mainWindow, {
+    title: "Export prompt",
+    defaultPath: `${payload.name || "emberlore-prompt"}.json`,
+    filters: [{ name: "JSON", extensions: ["json"] }],
+  });
+  if (result.canceled || !result.filePath) return { ok: false };
+  fs.writeFileSync(result.filePath, JSON.stringify(payload.data, null, 2));
+  return { ok: true, path: result.filePath };
 });
 
 ipcMain.handle("shell:open", (_event, url) => {

@@ -28,5 +28,13 @@ contextBridge.exposeInMainWorld("emberlore", {
   exportAdventure: (payload) => ipcRenderer.invoke("adventure:export", payload),
   importAdventure: () => ipcRenderer.invoke("adventure:import"),
   openExternal: (url) => ipcRenderer.invoke("shell:open", url),
+  openPromptViewer: () => ipcRenderer.invoke("prompt:open"),
+  promptHistory: () => ipcRenderer.invoke("prompt:history"),
+  exportPrompt: (payload) => ipcRenderer.invoke("prompt:export", payload),
+  onPromptEvent: (handler) => {
+    const listener = (_event, data) => handler(data);
+    ipcRenderer.on("prompt:event", listener);
+    return () => ipcRenderer.removeListener("prompt:event", listener);
+  },
   platform: process.platform,
 });

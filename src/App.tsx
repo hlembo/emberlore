@@ -1,10 +1,19 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
   adventureFromWorld,
-  buildMessages,
-  compressSummary,
+  buildNarratorPrompt,
+  buildSuggestionPrompt,
+  buildSummaryPrompt,
   defaultSettings,
+  endingSuggestions,
+  localSummary,
+  turnsOutsideRecent,
   fallbackChoices,
+  isEndingSuggestion,
+  passageDeclaresDeath,
+  passageReversesDeath,
+  splitEnding,
+  storyDeclaresDeath,
   formatPlayerAction,
   maybeRoll,
   nowIso,
@@ -52,7 +61,20 @@ export default function App() {
         return;
       }
       const saved = (await window.emberlore.loadLibrary()) as Library | null;
-      const next = saved?.settings ? saved : emptyLibrary();
+      const next = saved?.settings
+        ? {
+            ...saved,
+            settings: { ...defaultSettings(), ...saved.settings },
+            adventures: (saved.adventures || []).map((adventure) => ({
+              ...adventure,
+              summaryThrough: adventure.summaryThrough || 0,
+              worldBlurb: adventure.worldBlurb || "",
+              opening: adventure.opening || adventure.turns?.find((turn) => turn.kind === "story")?.text || "",
+              allowRespawn: Boolean(adventure.allowRespawn),
+              ended: adventure.ended || null,
+            })),
+          }
+        : emptyLibrary();
       if (!cancelled) {
         setLibrary(next);
         setView(next.settings.firstRunDone ? "library" : "setup");
@@ -90,7 +112,7 @@ export default function App() {
   }
 
   function startWorld(world: World) {
-    const created = adventureFromWorld(world, "Traveler", library.settings.rpgDefault);
+    const created = adventureFromWorld(world, "Traveler", library.settings.rpgDefault, library.settings.respawnDefault);
     setLibrary((current) => ({ ...current, adventures: [created, ...current.adventures] }));
     setActiveId(created.id);
     setView("play");
@@ -310,6 +332,7 @@ function Wizard({ settings, onCreated }: { settings: Settings; onCreated: (world
   const [title, setTitle] = useState("");
   const [genre, setGenre] = useState("Fantasy");
   const [premise, setPremise] = useState("");
+  const [allowRespawn, setAllowRespawn] = useState(Boolean(settings.respawnDefault));
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
 
@@ -328,6 +351,7 @@ function Wizard({ settings, onCreated }: { settings: Settings; onCreated: (world
       characters: [],
       inventory: [],
       suggestions: fallbackChoices(),
+      allowRespawn,
       custom: true,
     };
     try {
@@ -342,6 +366,8 @@ function Wizard({ settings, onCreated }: { settings: Settings; onCreated: (world
       });
       const result = await window.emberlore.streamChat({
         requestId,
+        kind: "world",
+        label: "World draft",
         model: settings.model,
         temperature: settings.temperature,
         settings,
@@ -352,6 +378,10 @@ function Wizard({ settings, onCreated }: { settings: Settings; onCreated: (world
               "Create an original interactive-fiction opening. Reply with plain sections labeled TITLE, BLURB, OPENING, ESSENTIALS, NOTE, and SUGGESTIONS. Suggestions should be four short lines.",
           },
           { role: "user", content: `Title: ${title}\nGenre: ${genre}\nPremise: ${premise}` },
+        ],
+        sections: [
+          { id: "instructions", label: "Narrator instructions", text: "Create an original interactive-fiction opening.", tokens: 12 },
+          { id: "action", label: "Player input", text: `Title: ${title}\nGenre: ${genre}\nPremise: ${premise}`, tokens: Math.ceil((title.length + genre.length + premise.length) / 3.6) },
         ],
       });
       stop();
@@ -397,6 +427,10 @@ function Wizard({ settings, onCreated }: { settings: Settings; onCreated: (world
       <label>
         Premise
         <textarea value={premise} onChange={(event) => setPremise(event.target.value)} rows={6} placeholder="Who are you, and what has just gone wrong?" />
+      </label>
+      <label className="check">
+        <input type="checkbox" checked={allowRespawn} onChange={(event) => setAllowRespawn(event.target.checked)} />
+        Allow respawning after death
       </label>
       {error ? <p className="error">{error}</p> : null}
       <button className="primary" disabled={busy || !premise.trim()} onClick={createWorld}>
@@ -473,6 +507,28 @@ function SettingsView({
           <input value={settings.customBaseUrl} onChange={(event) => onChange({ customBaseUrl: event.target.value })} />
         </label>
         <label>
+          Ollama context size
+          <select value={settings.numCtx || 16384} onChange={(event) => onChange({ numCtx: Number(event.target.value) })}>
+            {[4096, 8192, 16384, 32768, 65536].map((value) => (
+              <option key={value} value={value}>
+                {value.toLocaleString()} tokens
+              </option>
+            ))}
+          </select>
+        </label>
+        <p className="muted">Emberlore sends this as Ollama’s num_ctx on every request. 16,384 is a sensible default on an 18 GB Mac with a model like mistral-nemo. A larger context uses more memory. If the Mac starts swapping, lower this.</p>
+        <label>
+          Cloud context budget
+          <input
+            type="number"
+            min={4096}
+            step={1024}
+            value={settings.cloudContext || 0}
+            onChange={(event) => onChange({ cloudContext: Number(event.target.value) })}
+          />
+        </label>
+        <p className="muted">Leave the cloud budget at 0 to use a large default for that provider. Emberlore keeps the world setup, plot essentials, story cards, and summary, then fills the rest with recent turns.</p>
+        <label>
           Temperature
           <input
             type="range"
@@ -537,6 +593,10 @@ function SettingsView({
         <label className="check">
           <input type="checkbox" checked={settings.rpgDefault} onChange={(event) => onChange({ rpgDefault: event.target.checked })} />
           Start new adventures with dice and stats
+        </label>
+        <label className="check">
+          <input type="checkbox" checked={settings.respawnDefault} onChange={(event) => onChange({ respawnDefault: event.target.checked })} />
+          Start new adventures with respawning allowed
         </label>
         <label className="check">
           <input type="checkbox" checked={settings.imagesEnabled} onChange={(event) => onChange({ imagesEnabled: event.target.checked })} />
@@ -614,7 +674,7 @@ function PlayView({
       }
       if (!typing && ["1", "2", "3", "4"].includes(event.key)) {
         const choice = adventure.suggestions[Number(event.key) - 1];
-        if (choice) submit(choice, "do");
+        if (choice) chooseSuggestion(choice);
       }
     }
     window.addEventListener("keydown", onKey);
@@ -651,35 +711,135 @@ function PlayView({
     const stop = window.emberlore.onLlmChunk((chunk) => {
       if (chunk.requestId !== requestId) return;
       raw += chunk.text;
-      const visible = raw.includes("%%CHOICES%%") ? raw.slice(0, raw.indexOf("%%CHOICES%%")) : raw;
+      const cut = ["%%CHOICES%%", "%%ENDING%%"].map((marker) => raw.indexOf(marker)).filter((index) => index >= 0);
+      const visible = cut.length ? raw.slice(0, Math.min(...cut)) : raw;
       setStreaming(visible);
     });
+    const built = buildNarratorPrompt(nextAdventure, worldTitle, actionMode, actionText, diceNote, settings);
     const result = await window.emberlore.streamChat({
       requestId,
+      kind: "narrator",
+      label: "Narrator turn",
       model: settings.model,
       temperature: settings.temperature,
       settings,
-      messages: buildMessages(nextAdventure, worldTitle, actionMode, actionText, diceNote),
+      messages: built.messages,
+      sections: built.sections,
+      promptTokens: built.promptTokens,
+      contextLimit: built.contextLimit,
     });
     stop();
     setStreaming("");
-    setBusy(false);
-    if (result.cancelled) return;
+    if (result.cancelled) {
+      setBusy(false);
+      return;
+    }
     if (!result.ok) {
+      setBusy(false);
       setError(result.error || "The narrator could not answer.");
       return;
     }
-    const parsed = splitStoryAndChoices(raw);
-    const story = parsed.story || raw.trim();
-    const choices = parsed.choices.length ? parsed.choices : fallbackChoices();
+    const endingSplit = splitEnding(raw);
+    const parsed = splitStoryAndChoices(endingSplit.story);
+    let story = parsed.story || endingSplit.story || raw.trim();
+    const declaredDeath = storyDeclaresDeath(actionMode, actionText);
+    if (declaredDeath && passageReversesDeath(story)) {
+      const retryId = uid("req");
+      let retryRaw = "";
+      const stopRetry = window.emberlore.onLlmChunk((chunk) => {
+        if (chunk.requestId === retryId) retryRaw += chunk.text;
+      });
+      const retryPrompt = buildNarratorPrompt(
+        nextAdventure,
+        worldTitle,
+        actionMode,
+        `${actionText}\nThe player wrote this in Story mode. It is canon. The character dies. Do not rescue, reverse, or soften it.`,
+        diceNote,
+        settings,
+      );
+      await window.emberlore.streamChat({
+        requestId: retryId,
+        kind: "narrator",
+        label: "Narrator turn",
+        model: settings.model,
+        temperature: settings.temperature,
+        settings,
+        messages: retryPrompt.messages,
+        sections: retryPrompt.sections,
+        promptTokens: retryPrompt.promptTokens,
+        contextLimit: retryPrompt.contextLimit,
+      });
+      stopRetry();
+      const retryEnding = splitEnding(retryRaw);
+      story = retryEnding.story || story;
+      if (retryEnding.ended) endingSplit.ended = retryEnding.ended;
+    }
+    const ended = nextAdventure.allowRespawn
+      ? null
+      : endingSplit.ended || (declaredDeath || passageDeclaresDeath(story) ? "death" : null);
     const storyTurn: Turn = { id: uid("turn"), kind: "story", text: story };
-    onChange((current) => {
-      const turns = [...current.turns, storyTurn];
-      const summary = turns.length > 0 && turns.length % 6 === 0 ? compressSummary(turns, current.summary) : current.summary;
-      return { ...current, turns, suggestions: choices, summary };
-    });
+    const withStory = { ...nextAdventure, turns: [...nextAdventure.turns, storyTurn] };
+    const fitted = buildNarratorPrompt(withStory, worldTitle, "continue", "Continue the story.", "", settings);
+    const older = turnsOutsideRecent(withStory, fitted.includedTurns);
+    const summary = older.length ? localSummary(withStory.summary, older.slice(withStory.summaryThrough || 0)) : withStory.summary;
+    onChange((current) => ({ ...current, turns: withStory.turns, summary, summaryThrough: older.length, ended, suggestions: ended ? endingSuggestions() : current.suggestions }));
     if (settings.ttsEnabled && settings.ttsAuto) speakText(story);
     if (settings.imagesEnabled) paintScene(storyTurn.id, story);
+
+    const suggestionPrompt = buildSuggestionPrompt({ ...withStory, summary, ended }, story, settings);
+    const suggestionId = uid("sug");
+    let suggestionRaw = "";
+    const stopSuggestions = window.emberlore.onLlmChunk((chunk) => {
+      if (chunk.requestId === suggestionId) suggestionRaw += chunk.text;
+    });
+    const suggestionResult = await window.emberlore.streamChat({
+      requestId: suggestionId,
+      kind: "suggestions",
+      label: "Suggested actions",
+      model: settings.model,
+      temperature: Math.min(settings.temperature, 0.7),
+      settings,
+      messages: suggestionPrompt.messages,
+      sections: suggestionPrompt.sections,
+      promptTokens: suggestionPrompt.promptTokens,
+      contextLimit: suggestionPrompt.contextLimit,
+    });
+    stopSuggestions();
+    const choices = suggestionResult.ok
+      ? suggestionRaw
+          .split("\n")
+          .map((line) => line.replace(/^\s*[-*]\s*/, "").trim())
+          .filter(Boolean)
+          .slice(0, 4)
+      : [];
+    const usable = choices.length ? choices : fallbackChoices();
+    onChange((current) => ({ ...current, suggestions: ended ? endingSuggestions() : usable }));
+
+    if (older.length > (nextAdventure.summaryThrough || 0)) {
+      const summaryPrompt = buildSummaryPrompt({ ...withStory, summary }, older, settings);
+      const summaryId = uid("sum");
+      let summaryRaw = "";
+      const stopSummary = window.emberlore.onLlmChunk((chunk) => {
+        if (chunk.requestId === summaryId) summaryRaw += chunk.text;
+      });
+      const summaryResult = await window.emberlore.streamChat({
+        requestId: summaryId,
+        kind: "summary",
+        label: "Summary update",
+        model: settings.model,
+        temperature: 0.3,
+        settings,
+        messages: summaryPrompt.messages,
+        sections: summaryPrompt.sections,
+        promptTokens: summaryPrompt.promptTokens,
+        contextLimit: summaryPrompt.contextLimit,
+      });
+      stopSummary();
+      if (summaryResult.ok && summaryRaw.trim()) {
+        onChange((current) => ({ ...current, summary: summaryRaw.trim(), summaryThrough: older.length }));
+      }
+    }
+    setBusy(false);
   }
 
   async function paintScene(turnId: string, story: string) {
@@ -696,15 +856,36 @@ function PlayView({
     }
   }
 
+  function restartStory() {
+    onChange((current) => ({
+      ...pushUndo(current),
+      turns: current.turns.slice(0, 1),
+      summary: "",
+      summaryThrough: 0,
+      ended: null,
+      suggestions: current.undo[0]?.suggestions?.length ? current.undo[0].suggestions : fallbackChoices(),
+    }));
+  }
+
+  function chooseSuggestion(choice: string) {
+    if (adventure.ended || isEndingSuggestion(choice)) {
+      if (/retry|undo/i.test(choice)) undo();
+      else if (/restart/i.test(choice)) restartStory();
+      else if (/new story/i.test(choice)) onBack();
+      return;
+    }
+    submit(choice, "do");
+  }
+
   async function submit(text: string, forcedMode?: ActionMode) {
     const actionMode = forcedMode || mode;
     const cleaned = text.trim();
-    if (busy) return;
+    if (busy || adventure.ended) return;
     if (actionMode !== "continue" && !cleaned) return;
     const playerText = formatPlayerAction(actionMode, cleaned || "Continue", adventure.playerName);
     const diceNote = maybeRoll(adventure, cleaned);
     const playerTurn: Turn = { id: uid("turn"), kind: "player", mode: actionMode, text: playerText, dice: diceNote || undefined };
-    const nextAdventure = { ...pushUndo(adventure), turns: [...adventure.turns, playerTurn] };
+    const nextAdventure = { ...pushUndo(adventure), turns: [...adventure.turns, playerTurn], ended: null };
     onChange(() => nextAdventure);
     setDraft("");
     await generate(nextAdventure, actionMode, playerText, diceNote);
@@ -715,7 +896,7 @@ function PlayView({
     if (lastStoryIndex == null || busy) return;
     const prior = adventure.turns.slice(0, lastStoryIndex);
     const lastPlayer = [...prior].reverse().find((turn) => turn.kind === "player");
-    const nextAdventure = { ...pushUndo(adventure), turns: prior };
+    const nextAdventure = { ...pushUndo(adventure), turns: prior, ended: null };
     onChange(() => nextAdventure);
     await generate(nextAdventure, lastPlayer?.mode || "continue", `${lastPlayer?.text || "Continue the story."}${note ? `\nRetry note: ${note}` : ""}`, lastPlayer?.dice || "");
   }
@@ -811,7 +992,10 @@ function PlayView({
           </div>
           <div className="row">
             <button onClick={() => retry()}>Retry</button>
-            <button onClick={() => submit("", "continue")}>Continue</button>
+            <button disabled={Boolean(adventure.ended) || busy} onClick={() => submit("", "continue")}>
+              Continue
+            </button>
+            <button onClick={() => window.emberlore.openPromptViewer()}>View context</button>
             <button
               onClick={() =>
                 window.emberlore.exportAdventure({
@@ -853,6 +1037,17 @@ function PlayView({
             </article>
           ) : null}
           {error ? <p className="error">{error}</p> : null}
+          {adventure.ended ? (
+            <div className="ending">
+              <h2>{adventure.ended === "death" ? "The story ends here" : "An ending"}</h2>
+              <p>The last choice stands. You can step back, start over, or open a new story.</p>
+              <div className="row">
+                <button onClick={undo}>Retry last turn</button>
+                <button onClick={restartStory}>Restart</button>
+                <button onClick={onBack}>New story</button>
+              </div>
+            </div>
+          ) : null}
         </div>
         <div className="tts-bar">
           <button onClick={toggleSpeak}>{speaking ? "Pause" : "Play"}</button>
@@ -902,7 +1097,7 @@ function PlayView({
         </div>
         <div className="suggestions">
           {adventure.suggestions.map((choice, index) => (
-            <button key={choice} disabled={busy} onClick={() => submit(choice, "do")}>
+            <button key={choice} disabled={busy} onClick={() => chooseSuggestion(choice)}>
               <kbd>{index + 1}</kbd> {choice}
             </button>
           ))}
@@ -933,8 +1128,8 @@ function PlayView({
               }
             }}
           />
-          <button className="primary" disabled={busy} type="submit">
-            {busy ? "Writing…" : "Send"}
+          <button className="primary" disabled={busy || Boolean(adventure.ended)} type="submit">
+            {busy ? "Writing…" : adventure.ended ? "Story ended" : "Send"}
           </button>
         </form>
       </section>
@@ -1033,6 +1228,14 @@ function PlayView({
                 onChange={(event) => onChange((current) => ({ ...current, rpgEnabled: event.target.checked }))}
               />
               Dice and stats for this adventure
+            </label>
+            <label className="check">
+              <input
+                type="checkbox"
+                checked={adventure.allowRespawn}
+                onChange={(event) => onChange((current) => ({ ...current, allowRespawn: event.target.checked }))}
+              />
+              Allow respawning after death
             </label>
             {Object.entries(adventure.stats).map(([key, value]) => (
               <label key={key}>

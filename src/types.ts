@@ -33,6 +33,7 @@ export interface Snapshot {
   stats: Record<string, number>;
   suggestions: string[];
   plotEssentials: string;
+  ended: null | "death" | "ending";
 }
 
 export interface SaveSlot {
@@ -52,6 +53,9 @@ export interface Adventure {
   playerName: string;
   turns: Turn[];
   summary: string;
+  summaryThrough: number;
+  worldBlurb: string;
+  opening: string;
   plotEssentials: string;
   authorsNote: string;
   cards: StoryCard[];
@@ -59,6 +63,8 @@ export interface Adventure {
   inventory: string[];
   stats: Record<string, number>;
   rpgEnabled: boolean;
+  allowRespawn: boolean;
+  ended: null | "death" | "ending";
   suggestions: string[];
   slots: SaveSlot[];
   undo: Snapshot[];
@@ -77,6 +83,7 @@ export interface World {
   characters: Character[];
   inventory: string[];
   suggestions: string[];
+  allowRespawn?: boolean;
   custom?: boolean;
 }
 
@@ -87,6 +94,8 @@ export interface Settings {
   ollamaUrl: string;
   customBaseUrl: string;
   temperature: number;
+  numCtx: number;
+  cloudContext: number;
   ttsEnabled: boolean;
   ttsAuto: boolean;
   ttsProvider: VoiceProvider;
@@ -94,6 +103,7 @@ export interface Settings {
   ttsSpeed: number;
   imagesEnabled: boolean;
   rpgDefault: boolean;
+  respawnDefault: boolean;
 }
 
 export interface Library {

@@ -22,6 +22,10 @@ interface EmberloreApi {
   exportAdventure: (payload: unknown) => Promise<{ ok: boolean; path?: string }>;
   importAdventure: () => Promise<{ ok: boolean; data?: unknown }>;
   openExternal: (url: string) => Promise<boolean>;
+  openPromptViewer: () => Promise<boolean>;
+  promptHistory: () => Promise<unknown[]>;
+  exportPrompt: (payload: unknown) => Promise<{ ok: boolean; path?: string }>;
+  onPromptEvent: (handler: (event: { type: string; id?: string; text?: string; entry?: unknown }) => void) => () => void;
   platform: string;
 }
 

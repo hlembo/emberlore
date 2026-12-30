@@ -122,6 +122,8 @@ h1, h2, strong { color: var(--cream); }
 .side .modes button { padding-inline: 0.4rem; }
 .mini { padding: 0.7rem; display: grid; gap: 0.4rem; box-shadow: none; }
 .banner { margin: 0.8rem 1.2rem 0; padding: 0.7rem 1rem; border-radius: 12px; background: #3a2418; }
+.ending { margin: 0.8rem 1.2rem 1rem; padding: 1rem; border: 1px solid #e08a45; border-radius: 16px; background: #24180f; }
+.ending h2 { margin: 0 0 0.4rem; font-family: "Iowan Old Style", Palatino, Georgia, serif; }
 .speed { display: flex; align-items: center; gap: 0.4rem; width: auto; }
 .speed input { width: 110px; }
 

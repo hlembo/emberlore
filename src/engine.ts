@@ -1,4 +1,5 @@
-import type { ActionMode, Adventure, Settings, StoryCard, Turn, World } from "./types";
+import { buildNarratorPrompt } from "./context";
+import type { ActionMode, Adventure, Settings, Turn, World } from "./types";
 
 export function uid(prefix = "id"): string {
   return `${prefix}-${Math.random().toString(36).slice(2, 9)}-${Date.now().toString(36)}`;
@@ -15,6 +16,40 @@ export function formatPlayerAction(mode: ActionMode, text: string, playerName: s
   if (mode === "continue") return "Continue the story.";
   const action = trimmed.replace(/^I\b/i, "You");
   return /^you\b/i.test(action) ? action : `You ${action.charAt(0).toLowerCase()}${action.slice(1)}`;
+}
+
+export function splitEnding(raw: string): { story: string; ended: null | "death" | "ending" } {
+  const marker = "%%ENDING%%";
+  const index = raw.indexOf(marker);
+  if (index === -1) return { story: raw.trim(), ended: null };
+  const tail = raw.slice(index + marker.length).trim().toLowerCase();
+  return { story: raw.slice(0, index).trim(), ended: tail.startsWith("death") ? "death" : "ending" };
+}
+
+export function storyDeclaresDeath(mode: ActionMode, text: string): boolean {
+  if (mode !== "story") return false;
+  return /\b(i die|i am dead|i'm dead|i kill myself|my character dies|the character dies)\b/i.test(text);
+}
+
+export function passageReversesDeath(text: string): boolean {
+  return /\b(surviv\w*|rescued|wake up|wakes up|not dead|somehow alive|pulled back|it was a dream)\b/i.test(text);
+}
+
+export function passageDeclaresDeath(text: string): boolean {
+  return /\b(you die|you are dead|you have died|you died|the character dies)\b/i.test(text) && !passageReversesDeath(text);
+}
+
+export function endingSuggestions(): string[] {
+  return ["Retry last turn", "Restart this story", "Start a new story", "Undo the ending"];
+}
+
+export function isEndingSuggestion(text: string): boolean {
+  return endingSuggestions().some((item) => item.toLowerCase() === text.trim().toLowerCase());
+}
+
+export function suggestionsContradictEnding(choices: string[]): boolean {
+  if (!choices.length) return true;
+  return choices.some((choice) => /\b(run away|flee|escape|continue|look around|attack|ask)\b/i.test(choice) && !isEndingSuggestion(choice));
 }
 
 export function splitStoryAndChoices(raw: string): { story: string; choices: string[] } {
@@ -42,67 +77,6 @@ export function fallbackChoices(): string[] {
   ];
 }
 
-export function triggeredCards(cards: StoryCard[], recentText: string): StoryCard[] {
-  const haystack = recentText.toLowerCase();
-  return cards.filter((card) => {
-    if (card.alwaysOn) return true;
-    return card.keys
-      .split(",")
-      .map((key) => key.trim().toLowerCase())
-      .filter(Boolean)
-      .some((key) => haystack.includes(key));
-  });
-}
-
-export function recentTranscript(turns: Turn[], limit = 12): string {
-  return turns
-    .slice(-limit)
-    .map((turn) => (turn.kind === "player" ? `PLAYER: ${turn.text}` : `STORY: ${turn.text}`))
-    .join("\n\n");
-}
-
-export function buildMessages(adventure: Adventure, worldTitle: string, mode: ActionMode, actionText: string, diceNote: string) {
-  const recent = recentTranscript(adventure.turns);
-  const cards = triggeredCards(adventure.cards, `${recent}\n${actionText}\n${adventure.plotEssentials}`);
-  const cardText = cards.map((card) => `${card.name}: ${card.entry}`).join("\n");
-  const characterText = adventure.characters.map((character) => `${character.name} (${character.role}): ${character.notes}`).join("\n");
-  const rpgText = adventure.rpgEnabled
-    ? `Stats: ${Object.entries(adventure.stats)
-        .map(([key, value]) => `${key} ${value}`)
-        .join(", ")}\nInventory: ${adventure.inventory.join(", ") || "empty"}`
-    : `Inventory: ${adventure.inventory.join(", ") || "empty"}`;
-
-  const system = [
-    "You are the narrator of Emberlore, an interactive story.",
-    "Write the next passage only. Do not speak as the player. Do not decide the player's next action.",
-    "Resolve the player's latest action, including failure when the attempt is implausible or a dice note says it failed.",
-    "Use second person unless the author's note asks for another voice.",
-    "After the passage, write a line containing only %%CHOICES%% and then four short possible actions, one per line, each starting with '- '.",
-    "Do not mention the choice marker inside the story.",
-  ].join(" ");
-
-  const user = [
-    `WORLD TITLE: ${worldTitle}`,
-    `PLAYER NAME: ${adventure.playerName}`,
-    `PLOT ESSENTIALS:\n${adventure.plotEssentials || "(none)"}`,
-    `STORY CARDS:\n${cardText || "(none)"}`,
-    `CHARACTERS:\n${characterText || "(none)"}`,
-    rpgText,
-    adventure.summary ? `SUMMARY OF EARLIER EVENTS:\n${adventure.summary}` : "",
-    `RECENT STORY:\n${recent || "(the story is just beginning)"}`,
-    adventure.authorsNote ? `AUTHOR'S NOTE: [${adventure.authorsNote}]` : "",
-    diceNote,
-    `PLAYER ACTION (${mode.toUpperCase()}):\n${actionText}`,
-  ]
-    .filter(Boolean)
-    .join("\n\n");
-
-  return [
-    { role: "system", content: system },
-    { role: "user", content: user },
-  ];
-}
-
 export function maybeRoll(adventure: Adventure, actionText: string): string {
   if (!adventure.rpgEnabled) return "";
   const risky = /\b(fight|attack|sneak|climb|persuade|pick|leap|force|hide|steal|dodge|cast)\b/i.test(actionText);
@@ -121,10 +95,11 @@ export function snapshotOf(adventure: Adventure) {
     stats: adventure.stats,
     suggestions: adventure.suggestions,
     plotEssentials: adventure.plotEssentials,
+    ended: adventure.ended,
   };
 }
 
-export function adventureFromWorld(world: World, playerName: string, rpgEnabled: boolean): Adventure {
+export function adventureFromWorld(world: World, playerName: string, rpgEnabled: boolean, allowRespawn = false): Adventure {
   const opening: Turn = { id: uid("turn"), kind: "story", text: world.opening };
   return {
     id: uid("adv"),
@@ -136,6 +111,9 @@ export function adventureFromWorld(world: World, playerName: string, rpgEnabled:
     playerName: playerName || "Traveler",
     turns: [opening],
     summary: "",
+    summaryThrough: 0,
+    worldBlurb: world.blurb,
+    opening: world.opening,
     plotEssentials: world.plotEssentials,
     authorsNote: world.authorsNote,
     cards: world.cards,
@@ -143,6 +121,8 @@ export function adventureFromWorld(world: World, playerName: string, rpgEnabled:
     inventory: [...world.inventory],
     stats: { Vigor: 2, Wit: 2, Nerve: 2, Luck: 1 },
     rpgEnabled,
+    allowRespawn: Boolean(world.allowRespawn || allowRespawn),
+    ended: null,
     suggestions: world.suggestions,
     slots: [],
     undo: [],
@@ -158,6 +138,8 @@ export function defaultSettings(): Settings {
     ollamaUrl: "http://127.0.0.1:11434",
     customBaseUrl: "https://openrouter.ai/api/v1",
     temperature: 0.9,
+    numCtx: 16384,
+    cloudContext: 0,
     ttsEnabled: true,
     ttsAuto: true,
     ttsProvider: "system",
@@ -165,6 +147,7 @@ export function defaultSettings(): Settings {
     ttsSpeed: 1,
     imagesEnabled: false,
     rpgDefault: false,
+    respawnDefault: false,
   };
 }
 
@@ -175,13 +158,8 @@ export function splitSentences(text: string): string[] {
     .filter(Boolean);
 }
 
-export function compressSummary(turns: Turn[], previous: string): string {
-  const older = turns.slice(0, Math.max(0, turns.length - 10));
-  if (older.length === 0) return previous;
-  const lines = older
-    .filter((turn) => turn.kind === "story")
-    .map((turn) => turn.text.split(/(?<=[.!?])\s+/)[0])
-    .filter(Boolean);
-  const joined = lines.slice(-8).join(" ");
-  return [previous, joined].filter(Boolean).join(" ").slice(-1800);
+export { buildNarratorPrompt, buildSuggestionPrompt, buildSummaryPrompt, contextLimit, estimateTokens, localSummary, turnsOutsideRecent } from "./context";
+
+export function buildMessages(adventure: Adventure, worldTitle: string, mode: ActionMode, actionText: string, diceNote: string) {
+  return buildNarratorPrompt(adventure, worldTitle, mode, actionText, diceNote, defaultSettings()).messages;
 }
