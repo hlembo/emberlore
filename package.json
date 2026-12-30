@@ -22,9 +22,9 @@
     "format": "prettier --write .",
     "test": "vitest run",
     "typecheck": "tsc --noEmit",
-    "dist:mac": "vite build && electron-builder --mac dmg zip --arm64",
-    "dist:mac:x64": "vite build && electron-builder --mac dmg zip --x64",
-    "dist:win": "vite build && electron-builder --win nsis --x64",
+    "dist:mac": "vite build && electron-builder --mac dmg zip --arm64 --publish never",
+    "dist:mac:x64": "vite build && electron-builder --mac dmg zip --x64 --publish never",
+    "dist:win": "vite build && electron-builder --win nsis --x64 --publish never",
     "mock-llm": "node scripts/mock-llm.mjs"
   },
   "build": {

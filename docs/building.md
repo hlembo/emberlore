@@ -61,7 +61,7 @@ Windows, from a Windows machine:
 npm run dist:win
 ```
 
-Artifacts land in `release/`.
+Artifacts land in `release/`. The dist scripts pass `--publish never`, so electron-builder does not try to upload a release by itself. The GitHub release workflow attaches the installers after the builds finish.
 
 ## Code signing
 
