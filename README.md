@@ -29,7 +29,7 @@ It is not affiliated with AI Dungeon or any other story service.
 - **Consequences.** Reckless actions can fail. Death or another real ending opens Retry last turn, Restart, and New story, unless you allow respawning.
 - **Suggested actions.** Four options are generated again each turn from the latest passage, your recent choices, and the summary. They follow the style of play.
 - **Memory you can inspect.** World setup, story cards, plot essentials, the author's note, and a running summary stay in the prompt. **View context** opens a separate prompt viewer.
-- **Voice.** Offline macOS narration, with play, pause, stop, skip, voice, and speed. OpenAI or ElevenLabs voices are optional.
+- **Voice.** One in-app narrator reads the story passage, with play, pause, stop, skip, voice, and speed.
 - **A desk for long stories.** Starter worlds, a world wizard, save slots, undo, retry, edit, export, and optional dice, stats, and scene images.
 - **Your keys stay local.** Cloud keys use the operating system keychain when it is available. The repository ships with no keys.
 
@@ -101,7 +101,7 @@ A built-in demo narrator lets you learn the desk before you connect a model.
 
 ### Voice
 
-Narration works offline with system voices. New passages can be read automatically. The sentence being spoken is highlighted. Optional higher-quality voices use an OpenAI or ElevenLabs key. If a cloud voice fails, Emberlore falls back to a system voice.
+Narration uses one in-app voice. New passages and the opening can be read automatically. The sentence being spoken is highlighted. Suggested actions, summaries, and the prompt viewer are never read aloud. A saved voice provider from an earlier version is treated as this in-app narrator.
 
 ## Run from source
 

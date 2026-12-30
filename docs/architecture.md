@@ -14,9 +14,10 @@ React play window          Prompt viewer window
         JSON      safeStorage  Ollama, cloud, demo
 ```
 
-- `electron/main.cjs` owns windows, the application menu, local files, secret storage, text to speech helpers, and model requests.
+- `electron/main.cjs` owns windows, the application menu, local files, secret storage, and model requests.
 - `electron/preload.cjs` exposes a narrow `window.emberlore` API. Context isolation stays on, and Node integration stays off.
 - `src/App.tsx` is the play desk: library, wizard, settings, story, suggestions, and narration controls.
+- `src/narration.ts` is the single in-app narrator. It reads one story passage at a time through the browser speech engine, and a canceled utterance cannot start another voice.
 - `src/viewer.tsx` is the separate prompt viewer. It shows the last 20 requests.
 - `src/context.ts` builds narrator, suggestion, and summary prompts and applies the token budget.
 - `src/engine.ts` holds adventure helpers: Do/Say/Story formatting, endings, dice, and save snapshots.

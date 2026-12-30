@@ -53,22 +53,22 @@ A player types anything. A language model writes the next passage. The best prod
 
 Emberlore is a Mac desktop app. Adventures stay in local files. The player picks the model: Ollama on the machine, or a cloud key they paste into Settings. No keys ship with the app.
 
-| Idea                              | Taken from the genre pattern                                    | How Emberlore uses it                                                                                                                 |
-| --------------------------------- | --------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
-| Do / Say / Story                  | Classic hosted adventure controls                               | Free text, with those three modes, plus Continue                                                                                      |
-| Suggested actions                 | Infinite Worlds, Hidden Door                                    | After each turn, 3–4 clickable moves. Typing still wins.                                                                              |
-| Narration                         | AI Dungeon, NovelAI, Friends & Fables, SillyTavern              | Offline macOS voices by default. Optional OpenAI or ElevenLabs. Auto-read, play, pause, stop, skip, voice, speed, sentence highlight. |
-| Lore that triggers                | NovelAI Lorebook, SillyTavern World Info, Story Cards           | Story cards fire when their keywords appear in recent text. Always-on cards stay in context.                                          |
-| Always-on facts                   | Plot Essentials                                                 | A short memory the narrator sees every turn.                                                                                          |
-| Tone near the latest turn         | Author's Note                                                   | A short style note, kept brief so it steers without flooding the prompt.                                                              |
-| Rolling summary                   | Infinite Worlds and similar memory systems                      | Older turns compress into a summary so long adventures keep a spine.                                                                  |
-| Do not write the player           | A common player demand                                          | Instructions tell the narrator to resolve the player's action and leave the next choice to the player.                                |
-| Retry, undo, redo, edit, continue | Standard adventure repair kit                                   | Plus retry-with-a-note, and branching save slots.                                                                                     |
-| Starter worlds and a wizard       | Hidden Door's authored openings, Infinite Worlds' world builder | Original worlds across genres, plus a wizard that drafts a new world.                                                                 |
-| Light RPG                         | Friends & Fables, AI Realm, Perchance, AI Roguelite             | Optional. Stats, inventory, and a d20 check. Off by default so freeform stories stay freeform.                                        |
-| Scene images                      | AI Dungeon, Infinite Worlds, NovelAI                            | Optional. Needs the player's image key. The story works without pictures.                                                             |
-| Local first                       | KoboldCpp, SillyTavern                                          | Ollama, local files, keys in the macOS Keychain via Electron safe storage.                                                            |
-| Streaming                         | Modern chat APIs                                                | Tokens appear as they arrive.                                                                                                         |
+| Idea                              | Taken from the genre pattern                                    | How Emberlore uses it                                                                                  |
+| --------------------------------- | --------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------ |
+| Do / Say / Story                  | Classic hosted adventure controls                               | Free text, with those three modes, plus Continue                                                       |
+| Suggested actions                 | Infinite Worlds, Hidden Door                                    | After each turn, 3–4 clickable moves. Typing still wins.                                               |
+| Narration                         | AI Dungeon, NovelAI, Friends & Fables, SillyTavern              | One in-app narrator. Auto-read, play, pause, stop, skip, voice, speed, sentence highlight.             |
+| Lore that triggers                | NovelAI Lorebook, SillyTavern World Info, Story Cards           | Story cards fire when their keywords appear in recent text. Always-on cards stay in context.           |
+| Always-on facts                   | Plot Essentials                                                 | A short memory the narrator sees every turn.                                                           |
+| Tone near the latest turn         | Author's Note                                                   | A short style note, kept brief so it steers without flooding the prompt.                               |
+| Rolling summary                   | Infinite Worlds and similar memory systems                      | Older turns compress into a summary so long adventures keep a spine.                                   |
+| Do not write the player           | A common player demand                                          | Instructions tell the narrator to resolve the player's action and leave the next choice to the player. |
+| Retry, undo, redo, edit, continue | Standard adventure repair kit                                   | Plus retry-with-a-note, and branching save slots.                                                      |
+| Starter worlds and a wizard       | Hidden Door's authored openings, Infinite Worlds' world builder | Original worlds across genres, plus a wizard that drafts a new world.                                  |
+| Light RPG                         | Friends & Fables, AI Realm, Perchance, AI Roguelite             | Optional. Stats, inventory, and a d20 check. Off by default so freeform stories stay freeform.         |
+| Scene images                      | AI Dungeon, Infinite Worlds, NovelAI                            | Optional. Needs the player's image key. The story works without pictures.                              |
+| Local first                       | KoboldCpp, SillyTavern                                          | Ollama, local files, keys in the macOS Keychain via Electron safe storage.                             |
+| Streaming                         | Modern chat APIs                                                | Tokens appear as they arrive.                                                                          |
 
 ## What Emberlore leaves out
 

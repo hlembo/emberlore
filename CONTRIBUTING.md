@@ -55,7 +55,7 @@ npm run typecheck
 npm run build:renderer
 ```
 
-`npm run format` applies Prettier. Unit tests cover prompt assembly, context budgeting, Story-mode death, and suggestion prompts. They do not call Ollama or a cloud API.
+`npm run format` applies Prettier. Unit tests cover prompt assembly, context budgeting, Story-mode death, suggestion prompts, and the single narrator. They do not call Ollama or a cloud API.
 
 ## Pull requests
 

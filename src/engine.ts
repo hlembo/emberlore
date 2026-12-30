@@ -143,6 +143,16 @@ export function adventureFromWorld(
   };
 }
 
+export function migrateSettings(saved: Partial<Settings> | null | undefined): Settings {
+  const defaults = defaultSettings();
+  if (!saved) return defaults;
+  return {
+    ...defaults,
+    ...saved,
+    ttsProvider: "system",
+  };
+}
+
 export function defaultSettings(): Settings {
   return {
     firstRunDone: false,

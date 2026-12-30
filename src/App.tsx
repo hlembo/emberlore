@@ -5,6 +5,7 @@ import {
   buildSuggestionPrompt,
   buildSummaryPrompt,
   defaultSettings,
+  migrateSettings,
   endingSuggestions,
   localSummary,
   turnsOutsideRecent,
@@ -22,6 +23,13 @@ import {
   splitStoryAndChoices,
   uid,
 } from "./engine";
+import {
+  createNarrator,
+  storyPassageText,
+  type NarrationSynth,
+  type NarrationUtterance,
+  type Narrator,
+} from "./narration";
 import type { ActionMode, Adventure, Library, Provider, Settings, Turn, World } from "./types";
 import { STARTER_WORLDS } from "./worlds";
 
@@ -64,7 +72,7 @@ export default function App() {
       const next = saved?.settings
         ? {
             ...saved,
-            settings: { ...defaultSettings(), ...saved.settings },
+            settings: migrateSettings(saved.settings),
             adventures: (saved.adventures || []).map((adventure) => ({
               ...adventure,
               summaryThrough: adventure.summaryThrough || 0,
@@ -592,7 +600,6 @@ function SettingsView({
           ["openai", "OpenAI"],
           ["anthropic", "Anthropic"],
           ["custom", "Custom endpoint"],
-          ["elevenlabs", "ElevenLabs"],
           ["openaiImage", "OpenAI images, if different"],
         ].map(([name, label]) => (
           <label key={name}>
@@ -627,17 +634,7 @@ function SettingsView({
           />
           Read each new passage aloud
         </label>
-        <label>
-          Voice source
-          <select
-            value={settings.ttsProvider}
-            onChange={(event) => onChange({ ttsProvider: event.target.value as Settings["ttsProvider"] })}
-          >
-            <option value="system">macOS voices, offline</option>
-            <option value="openai">OpenAI voices</option>
-            <option value="elevenlabs">ElevenLabs</option>
-          </select>
-        </label>
+        <p className="muted">Narration uses one in-app voice. Choose the voice and speed on the play screen.</p>
         <label>
           Speed
           <input
@@ -705,17 +702,54 @@ function PlayView({
   const [spoken, setSpoken] = useState("");
   const [speaking, setSpeaking] = useState(false);
   const [voices, setVoices] = useState<SpeechSynthesisVoice[]>([]);
-  const [systemVoices, setSystemVoices] = useState<Array<{ name: string; id: string }>>([]);
   const requestRef = useRef<string | null>(null);
-  const audioRef = useRef<HTMLAudioElement | null>(null);
   const storyRef = useRef<HTMLDivElement | null>(null);
+  const settingsRef = useRef(settings);
+  const voicesRef = useRef(voices);
+  const narratorRef = useRef<Narrator | null>(null);
+  settingsRef.current = settings;
+  voicesRef.current = voices;
 
   useEffect(() => {
     const load = () => setVoices(window.speechSynthesis.getVoices());
     load();
     window.speechSynthesis.addEventListener("voiceschanged", load);
-    window.emberlore?.systemVoices().then(setSystemVoices);
     return () => window.speechSynthesis.removeEventListener("voiceschanged", load);
+  }, []);
+
+  useEffect(() => {
+    const synth: NarrationSynth = {
+      cancel: () => window.speechSynthesis.cancel(),
+      speak: (utterance) => window.speechSynthesis.speak(utterance as SpeechSynthesisUtterance),
+      pause: () => window.speechSynthesis.pause(),
+      resume: () => window.speechSynthesis.resume(),
+      get paused() {
+        return window.speechSynthesis.paused;
+      },
+    };
+    narratorRef.current = createNarrator({
+      synth,
+      createUtterance: (text) => new SpeechSynthesisUtterance(text) as NarrationUtterance,
+      getRate: () => settingsRef.current.ttsSpeed,
+      getVoice: () => {
+        const available = voicesRef.current;
+        return (
+          available.find((item) => item.name === settingsRef.current.ttsVoice) ||
+          available.find((item) => item.lang.startsWith("en")) ||
+          null
+        );
+      },
+      onStart: () => setSpeaking(true),
+      onSentence: (sentence) => setSpoken(sentence),
+      onIdle: () => {
+        setSpeaking(false);
+        setSpoken("");
+      },
+    });
+    return () => {
+      narratorRef.current?.stop();
+      narratorRef.current = null;
+    };
   }, []);
 
   useEffect(() => {
@@ -724,11 +758,15 @@ function PlayView({
 
   useEffect(() => {
     const opening = [...adventure.turns].reverse().find((turn) => turn.kind === "story");
-    if (opening && settings.ttsEnabled && settings.ttsAuto) speakText(opening.text);
+    if (opening && settings.ttsEnabled && settings.ttsAuto) speakPassage(opening);
     return () => stopSpeech();
     // Read the opening page when an adventure is opened.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [adventure.id]);
+
+  useEffect(() => {
+    if (!settings.ttsEnabled) stopSpeech();
+  }, [settings.ttsEnabled]);
 
   useEffect(() => {
     function onKey(event: KeyboardEvent) {
@@ -866,7 +904,7 @@ function PlayView({
       ended,
       suggestions: ended ? endingSuggestions() : current.suggestions,
     }));
-    if (settings.ttsEnabled && settings.ttsAuto) speakText(story);
+    if (settings.ttsEnabled && settings.ttsAuto) speakPassage(storyTurn);
     if (settings.imagesEnabled) paintScene(storyTurn.id, story);
 
     const suggestionPrompt = buildSuggestionPrompt({ ...withStory, summary, ended }, story, settings);
@@ -999,86 +1037,22 @@ function PlayView({
   }
 
   function stopSpeech() {
-    window.speechSynthesis.cancel();
-    audioRef.current?.pause();
-    window.emberlore.systemStop();
-    setSpeaking(false);
-    setSpoken("");
+    narratorRef.current?.stop();
   }
 
-  function speakText(text: string) {
-    if (!settings.ttsEnabled || !text.trim()) return;
-    stopSpeech();
-    const sentences = splitSentences(text);
-    setSpeaking(true);
-    if (settings.ttsProvider === "system") {
-      speakSentences(sentences, 0);
-      return;
-    }
-    window.emberlore
-      .cloudSpeak({
-        provider: settings.ttsProvider,
-        voice: settings.ttsVoice,
-        text,
-        speed: settings.ttsSpeed,
-      })
-      .then((audio) => {
-        const element = new Audio(`data:${audio.mime};base64,${audio.base64}`);
-        audioRef.current = element;
-        const started = Date.now();
-        const total = Math.max(text.length, 1);
-        element.ontimeupdate = () => {
-          const ratio = element.duration
-            ? element.currentTime / element.duration
-            : (Date.now() - started) / (total * 60);
-          const index = Math.min(sentences.length - 1, Math.floor(ratio * sentences.length));
-          setSpoken(sentences[index] || "");
-        };
-        element.onended = () => {
-          setSpeaking(false);
-          setSpoken("");
-        };
-        element.playbackRate = settings.ttsSpeed;
-        return element.play();
-      })
-      .catch((err) => {
-        setError(err instanceof Error ? err.message : String(err));
-        speakSentences(sentences, 0);
-      });
-  }
-
-  function speakSentences(sentences: string[], index: number) {
-    if (index >= sentences.length) {
-      setSpeaking(false);
-      setSpoken("");
-      return;
-    }
-    const sentence = sentences[index];
-    setSpoken(sentence);
-    const utterance = new SpeechSynthesisUtterance(sentence);
-    utterance.rate = settings.ttsSpeed;
-    const voice =
-      voices.find((item) => item.name === settings.ttsVoice) || voices.find((item) => item.lang.startsWith("en"));
-    if (voice) utterance.voice = voice;
-    utterance.onend = () => speakSentences(sentences, index + 1);
-    utterance.onerror = () => {
-      window.emberlore.systemSpeak({
-        text: sentences.slice(index).join(" "),
-        voice: settings.ttsVoice,
-        speed: settings.ttsSpeed,
-      });
-    };
-    window.speechSynthesis.speak(utterance);
+  function speakPassage(turn: Turn | undefined) {
+    const passage = storyPassageText(turn);
+    if (!settingsRef.current.ttsEnabled || !passage) return;
+    narratorRef.current?.speakPassage(passage);
   }
 
   function toggleSpeak() {
     if (speaking) {
-      if (window.speechSynthesis.paused) window.speechSynthesis.resume();
-      else window.speechSynthesis.pause();
+      narratorRef.current?.toggle();
       return;
     }
     const last = [...adventure.turns].reverse().find((turn) => turn.kind === "story");
-    if (last) speakText(last.text);
+    speakPassage(last);
   }
 
   const latestStory = [...adventure.turns].reverse().find((turn) => turn.kind === "story");
@@ -1159,39 +1133,25 @@ function PlayView({
         </div>
         <div className="tts-bar">
           <button onClick={toggleSpeak}>{speaking ? "Pause" : "Play"}</button>
-          <button
-            onClick={() => {
-              if (window.speechSynthesis.paused) window.speechSynthesis.resume();
-            }}
-          >
-            Resume
-          </button>
+          <button onClick={() => narratorRef.current?.resume()}>Resume</button>
           <button onClick={stopSpeech}>Stop</button>
           <button
             onClick={() => {
-              window.speechSynthesis.cancel();
-              const sentences = splitSentences(latestStory?.text || "");
-              const index = Math.max(
-                0,
-                sentences.findIndex((sentence) => sentence === spoken),
-              );
-              speakSentences(sentences, Math.min(sentences.length - 1, index + 1));
+              if (narratorRef.current?.isActive()) narratorRef.current.skip();
+              else speakPassage(latestStory);
             }}
           >
             Skip
           </button>
           <select value={settings.ttsVoice} onChange={(event) => onSettings({ ttsVoice: event.target.value })}>
             <option value="">Default voice</option>
-            {(settings.ttsProvider === "system"
-              ? voices.map((voice) => voice.name)
-              : settings.ttsProvider === "openai"
-                ? ["alloy", "verse", "aria", "nova"]
-                : systemVoices.map((voice) => voice.name)
-            ).map((name) => (
-              <option key={name} value={name}>
-                {name}
-              </option>
-            ))}
+            {voices
+              .map((voice) => voice.name)
+              .map((name) => (
+                <option key={name} value={name}>
+                  {name}
+                </option>
+              ))}
           </select>
           <label className="speed">
             Speed

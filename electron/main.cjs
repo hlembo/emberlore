@@ -1,15 +1,12 @@
 const { app, BrowserWindow, ipcMain, safeStorage, dialog, shell, Menu } = require("electron");
 const fs = require("fs");
 const path = require("path");
-const { spawn } = require("child_process");
-
-const SECRET_NAMES = ["openai", "xai", "anthropic", "custom", "elevenlabs", "openaiImage"];
+const SECRET_NAMES = ["openai", "xai", "anthropic", "custom", "openaiImage"];
 
 let mainWindow = null;
 let viewerWindow = null;
 const inflight = new Map();
 const promptLog = [];
-let sayProcess = null;
 
 function broadcastPrompt(event) {
   for (const window of [mainWindow, viewerWindow]) {
@@ -407,41 +404,6 @@ async function streamAnthropic(requestId, config, model, messages, temperature, 
   });
 }
 
-function listSayVoices() {
-  return new Promise((resolve) => {
-    if (process.platform !== "darwin") {
-      resolve([]);
-      return;
-    }
-    const child = spawn("say", ["-v", "?"]);
-    let output = "";
-    child.stdout.on("data", (chunk) => {
-      output += chunk.toString();
-    });
-    child.on("close", () => {
-      const voices = output
-        .split("\n")
-        .map((line) => line.trim())
-        .filter(Boolean)
-        .map((line) => {
-          const match = line.match(/^(.+?)\s+([a-z]{2}[_-][A-Z]{2})\s+#/);
-          if (!match) return null;
-          return { name: match[1].trim(), lang: match[2], id: match[1].trim() };
-        })
-        .filter(Boolean);
-      resolve(voices);
-    });
-    child.on("error", () => resolve([]));
-  });
-}
-
-function stopSay() {
-  if (sayProcess) {
-    sayProcess.kill("SIGTERM");
-    sayProcess = null;
-  }
-}
-
 app.whenReady().then(() => {
   installMenu();
   createWindow();
@@ -451,7 +413,6 @@ app.whenReady().then(() => {
 });
 
 app.on("window-all-closed", () => {
-  stopSay();
   if (process.platform !== "darwin") app.quit();
 });
 
@@ -646,75 +607,6 @@ ipcMain.handle("llm:cancel", (_event, requestId) => {
   const controller = inflight.get(requestId);
   if (controller) controller.abort();
   inflight.delete(requestId);
-  return true;
-});
-
-ipcMain.handle("tts:cloud", async (_event, payload) => {
-  const text = String(payload.text || "").slice(0, 4000);
-  if (!text) throw new Error("Nothing to narrate.");
-  if (payload.provider === "openai") {
-    const key = getSecret("openai");
-    if (!key) throw new Error("Add an OpenAI key to use OpenAI voices.");
-    const response = await fetch("https://api.openai.com/v1/audio/speech", {
-      method: "POST",
-      headers: {
-        Authorization: `Bearer ${key}`,
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify({
-        model: payload.model || "tts-1",
-        voice: payload.voice || "alloy",
-        input: text,
-        speed: payload.speed || 1,
-      }),
-    });
-    if (!response.ok) throw new Error(`OpenAI voice failed (${response.status})`);
-    const buffer = Buffer.from(await response.arrayBuffer());
-    return { mime: "audio/mpeg", base64: buffer.toString("base64") };
-  }
-  if (payload.provider === "elevenlabs") {
-    const key = getSecret("elevenlabs");
-    if (!key) throw new Error("Add an ElevenLabs key to use those voices.");
-    const voice = payload.voice || "21m00Tcm4TlvDq8ikWAM";
-    const response = await fetch(`https://api.elevenlabs.io/v1/text-to-speech/${voice}`, {
-      method: "POST",
-      headers: {
-        "xi-api-key": key,
-        "Content-Type": "application/json",
-        Accept: "audio/mpeg",
-      },
-      body: JSON.stringify({
-        text,
-        model_id: payload.model || "eleven_multilingual_v2",
-      }),
-    });
-    if (!response.ok) throw new Error(`ElevenLabs voice failed (${response.status})`);
-    const buffer = Buffer.from(await response.arrayBuffer());
-    return { mime: "audio/mpeg", base64: buffer.toString("base64") };
-  }
-  throw new Error("Unknown voice provider.");
-});
-
-ipcMain.handle("tts:system-voices", () => listSayVoices());
-
-ipcMain.handle("tts:system-speak", async (event, payload) => {
-  stopSay();
-  if (process.platform !== "darwin") return { ok: false, error: "System speech fallback is available on macOS." };
-  const rate = Math.round(175 * (payload.speed || 1));
-  const args = ["-r", String(rate)];
-  if (payload.voice) args.push("-v", payload.voice);
-  args.push(String(payload.text || ""));
-  sayProcess = spawn("say", args);
-  const sender = event.sender;
-  sayProcess.on("close", () => {
-    sayProcess = null;
-    sender.send("tts:system-event", { type: "end" });
-  });
-  return { ok: true };
-});
-
-ipcMain.handle("tts:system-stop", () => {
-  stopSay();
   return true;
 });
 

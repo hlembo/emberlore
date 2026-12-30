@@ -79,7 +79,7 @@ An unsigned Mac app is opened with right-click, then **Open**. An unsigned Windo
 ## Continuous integration
 
 - `.github/workflows/ci.yml` runs lint, tests, typecheck, and the renderer build on pull requests and on pushes to `main`.
-- `.github/workflows/release.yml` runs when a version tag such as `v1.1.0` is pushed. It builds macOS arm64, macOS x64, and Windows installers and attaches them to the GitHub Release.
+- `.github/workflows/release.yml` runs when a version tag such as `v1.1.1` is pushed. It builds macOS arm64, macOS x64, and Windows installers and attaches them to the GitHub Release.
 
 ## Mock narrator
 

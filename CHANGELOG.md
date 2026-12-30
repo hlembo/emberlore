@@ -4,6 +4,18 @@ All notable changes to Emberlore are documented in this file.
 
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.1.1] - 2026-12-29
+
+### Fixed
+
+- Narration now uses one in-app voice. Canceling a passage no longer starts a second macOS `say` voice that reads leftover sentences over the new passage.
+- Stale speech callbacks from a canceled passage are ignored, so two narrations cannot overlap.
+- The narrator reads only the story passage and the opening. Suggested actions, summaries, and prompt-viewer text are not spoken.
+
+### Removed
+
+- The macOS `say` fallback, and the OpenAI and ElevenLabs cloud voices. A saved voice provider other than the in-app narrator is treated as that narrator.
+
 ## [1.1.0] - 2026-12-29
 
 ### Added
@@ -34,5 +46,6 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 - First desktop release of Emberlore: Do, Say, and Story input, suggested actions, offline narration, starter worlds, story cards, save slots, and optional cloud models.
 
+[1.1.1]: https://github.com/hlembo/emberlore/releases/tag/v1.1.1
 [1.1.0]: https://github.com/hlembo/emberlore/releases/tag/v1.1.0
 [1.0.0]: https://github.com/hlembo/emberlore/releases/tag/v1.0.0

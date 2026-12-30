@@ -1,6 +1,6 @@
 export type Provider = "demo" | "ollama" | "openai" | "xai" | "anthropic" | "custom";
 export type ActionMode = "do" | "say" | "story" | "continue";
-export type VoiceProvider = "system" | "openai" | "elevenlabs";
+export type VoiceProvider = "system";
 
 export interface StoryCard {
   id: string;
