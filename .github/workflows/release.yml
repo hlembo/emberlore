@@ -17,11 +17,15 @@ jobs:
           - os: macos-latest
             script: dist:mac
             artifact: emberlore-mac-arm64
-            files: release/*.dmg release/*.zip
+            files: |
+              release/*.dmg
+              release/*.zip
           - os: macos-latest
             script: dist:mac:x64
             artifact: emberlore-mac-x64
-            files: release/*.dmg release/*.zip
+            files: |
+              release/*.dmg
+              release/*.zip
           - os: windows-latest
             script: dist:win
             artifact: emberlore-windows-x64
