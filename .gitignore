@@ -1,9 +1,12 @@
 node_modules
 dist
 release
+coverage
 *.dmg
 *.zip
+*.exe
 .DS_Store
 *.log
 .env
 .env.*
+.eslintcache

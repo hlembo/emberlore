@@ -12,14 +12,30 @@ function replyFor(body) {
       return ["- Retry last turn", "- Restart this story", "- Start a new story", "- Undo the ending"].join("\n");
     }
     if (/\b(kill|stab|burn|attack|poison|chaos)\b/i.test(text)) {
-      return ["- Strike before anyone recovers", "- Demand what they are hiding", "- Slip away under the noise", "- Do something reckless and loud"].join("\n");
+      return [
+        "- Strike before anyone recovers",
+        "- Demand what they are hiding",
+        "- Slip away under the noise",
+        "- Do something reckless and loud",
+      ].join("\n");
     }
     if (/\b(sneak|hide|whisper|shadow)\b/i.test(text)) {
-      return ["- Stay in the shadow and listen", "- Pick the nearer lock", "- Leave a false trail", "- Risk one quiet question"].join("\n");
+      return [
+        "- Stay in the shadow and listen",
+        "- Pick the nearer lock",
+        "- Leave a false trail",
+        "- Risk one quiet question",
+      ].join("\n");
     }
-    return ["- Press the advantage", "- Wait and watch", "- Try a surprising approach", "- Ask one careful question"].join("\n");
+    return [
+      "- Press the advantage",
+      "- Wait and watch",
+      "- Try a surprising approach",
+      "- Ask one careful question",
+    ].join("\n");
   }
-  if (/running summary/i.test(system)) return "The earlier road, the named people, and the starting errand remain part of the story.";
+  if (/running summary/i.test(system))
+    return "The earlier road, the named people, and the starting errand remain part of the story.";
   const mode = (text.match(/PLAYER ACTION \(([^)]+)\)/) || [])[1] || "DO";
   const action = (text.match(/PLAYER ACTION \(([^)]+)\):\n([\s\S]*?)(?:\nRESPAWN:|$)/) || [])[2] || "look around";
   if (mode === "STORY" && /\b(i die|i am dead|i kill myself)\b/i.test(action)) {

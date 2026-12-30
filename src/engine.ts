@@ -22,7 +22,10 @@ export function splitEnding(raw: string): { story: string; ended: null | "death"
   const marker = "%%ENDING%%";
   const index = raw.indexOf(marker);
   if (index === -1) return { story: raw.trim(), ended: null };
-  const tail = raw.slice(index + marker.length).trim().toLowerCase();
+  const tail = raw
+    .slice(index + marker.length)
+    .trim()
+    .toLowerCase();
   return { story: raw.slice(0, index).trim(), ended: tail.startsWith("death") ? "death" : "ending" };
 }
 
@@ -36,7 +39,9 @@ export function passageReversesDeath(text: string): boolean {
 }
 
 export function passageDeclaresDeath(text: string): boolean {
-  return /\b(you die|you are dead|you have died|you died|the character dies)\b/i.test(text) && !passageReversesDeath(text);
+  return (
+    /\b(you die|you are dead|you have died|you died|the character dies)\b/i.test(text) && !passageReversesDeath(text)
+  );
 }
 
 export function endingSuggestions(): string[] {
@@ -49,7 +54,10 @@ export function isEndingSuggestion(text: string): boolean {
 
 export function suggestionsContradictEnding(choices: string[]): boolean {
   if (!choices.length) return true;
-  return choices.some((choice) => /\b(run away|flee|escape|continue|look around|attack|ask)\b/i.test(choice) && !isEndingSuggestion(choice));
+  return choices.some(
+    (choice) =>
+      /\b(run away|flee|escape|continue|look around|attack|ask)\b/i.test(choice) && !isEndingSuggestion(choice),
+  );
 }
 
 export function splitStoryAndChoices(raw: string): { story: string; choices: string[] } {
@@ -99,7 +107,12 @@ export function snapshotOf(adventure: Adventure) {
   };
 }
 
-export function adventureFromWorld(world: World, playerName: string, rpgEnabled: boolean, allowRespawn = false): Adventure {
+export function adventureFromWorld(
+  world: World,
+  playerName: string,
+  rpgEnabled: boolean,
+  allowRespawn = false,
+): Adventure {
   const opening: Turn = { id: uid("turn"), kind: "story", text: world.opening };
   return {
     id: uid("adv"),
@@ -158,8 +171,22 @@ export function splitSentences(text: string): string[] {
     .filter(Boolean);
 }
 
-export { buildNarratorPrompt, buildSuggestionPrompt, buildSummaryPrompt, contextLimit, estimateTokens, localSummary, turnsOutsideRecent } from "./context";
+export {
+  buildNarratorPrompt,
+  buildSuggestionPrompt,
+  buildSummaryPrompt,
+  contextLimit,
+  estimateTokens,
+  localSummary,
+  turnsOutsideRecent,
+} from "./context";
 
-export function buildMessages(adventure: Adventure, worldTitle: string, mode: ActionMode, actionText: string, diceNote: string) {
+export function buildMessages(
+  adventure: Adventure,
+  worldTitle: string,
+  mode: ActionMode,
+  actionText: string,
+  diceNote: string,
+) {
   return buildNarratorPrompt(adventure, worldTitle, mode, actionText, diceNote, defaultSettings()).messages;
 }

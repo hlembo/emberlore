@@ -25,7 +25,9 @@ interface EmberloreApi {
   openPromptViewer: () => Promise<boolean>;
   promptHistory: () => Promise<unknown[]>;
   exportPrompt: (payload: unknown) => Promise<{ ok: boolean; path?: string }>;
-  onPromptEvent: (handler: (event: { type: string; id?: string; text?: string; entry?: unknown }) => void) => () => void;
+  onPromptEvent: (
+    handler: (event: { type: string; id?: string; text?: string; entry?: unknown }) => void,
+  ) => () => void;
   platform: string;
 }
 

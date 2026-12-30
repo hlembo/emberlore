@@ -42,7 +42,9 @@ function Viewer() {
     return window.emberlore.onPromptEvent((event) => {
       if (event.type === "chunk") {
         setHistory((current) =>
-          current.map((item) => (item.id === event.id ? { ...item, response: item.response + event.text, status: "streaming" } : item)),
+          current.map((item) =>
+            item.id === event.id ? { ...item, response: item.response + event.text, status: "streaming" } : item,
+          ),
         );
         return;
       }
@@ -57,7 +59,10 @@ function Viewer() {
     });
   }, []);
 
-  const selected = useMemo(() => history.find((item) => item.id === selectedId) || history[0] || null, [history, selectedId]);
+  const selected = useMemo(
+    () => history.find((item) => item.id === selectedId) || history[0] || null,
+    [history, selectedId],
+  );
 
   async function copy(text: string, label: string) {
     await navigator.clipboard.writeText(text);
@@ -75,7 +80,11 @@ function Viewer() {
         <h1>Requests</h1>
         <p>Last {history.length} of 20</p>
         {history.map((item) => (
-          <button key={item.id} className={item.id === selected?.id ? "active" : ""} onClick={() => setSelectedId(item.id)}>
+          <button
+            key={item.id}
+            className={item.id === selected?.id ? "active" : ""}
+            onClick={() => setSelectedId(item.id)}
+          >
             <strong>{item.label}</strong>
             <span>
               {item.kind} · {item.promptTokens} tok · {item.status}
@@ -95,8 +104,12 @@ function Viewer() {
                 </p>
               </div>
               <div className="actions">
-                <button onClick={() => copy(assembled, "prompt")}>{copied === "prompt" ? "Copied" : "Copy prompt"}</button>
-                <button onClick={() => copy(JSON.stringify(selected.rawRequest, null, 2), "json")}>{copied === "json" ? "Copied" : "Copy JSON"}</button>
+                <button onClick={() => copy(assembled, "prompt")}>
+                  {copied === "prompt" ? "Copied" : "Copy prompt"}
+                </button>
+                <button onClick={() => copy(JSON.stringify(selected.rawRequest, null, 2), "json")}>
+                  {copied === "json" ? "Copied" : "Copy JSON"}
+                </button>
                 <button
                   onClick={() =>
                     window.emberlore.exportPrompt({
@@ -110,19 +123,34 @@ function Viewer() {
               </div>
             </header>
             <section className="meter">
-              <strong>
-                {selected.promptTokens} prompt tokens
-              </strong>
+              <strong>{selected.promptTokens} prompt tokens</strong>
               <span>
-                context {selected.contextLimit || selected.numCtx} · reply reserve included in the budget · temperature {selected.temperature}
+                context {selected.contextLimit || selected.numCtx} · reply reserve included in the budget · temperature{" "}
+                {selected.temperature}
               </span>
               <div className="bar">
-                <i style={{ width: `${Math.min(100, (selected.promptTokens / Math.max(1, selected.contextLimit || selected.numCtx)) * 100)}%` }} />
+                <i
+                  style={{
+                    width: `${Math.min(100, (selected.promptTokens / Math.max(1, selected.contextLimit || selected.numCtx)) * 100)}%`,
+                  }}
+                />
               </div>
             </section>
             <section className="options">
               <h2>Request options</h2>
-              <pre>{JSON.stringify({ provider: selected.provider, model: selected.model, temperature: selected.temperature, num_ctx: selected.numCtx, contextLimit: selected.contextLimit }, null, 2)}</pre>
+              <pre>
+                {JSON.stringify(
+                  {
+                    provider: selected.provider,
+                    model: selected.model,
+                    temperature: selected.temperature,
+                    num_ctx: selected.numCtx,
+                    contextLimit: selected.contextLimit,
+                  },
+                  null,
+                  2,
+                )}
+              </pre>
             </section>
             {selected.sections.map((section) => (
               <section key={section.id} className="block">

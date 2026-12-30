@@ -4,26 +4,126 @@
   background: #100e0c;
   color: #f6efe4;
 }
-* { box-sizing: border-box; }
-html, body, #root { margin: 0; height: 100%; background: #100e0c; }
-button { font: inherit; color: inherit; cursor: pointer; }
-.viewer { display: grid; grid-template-columns: 260px 1fr; height: 100%; }
-aside { border-right: 1px solid #3a3028; padding: 1rem; overflow: auto; background: #181410; }
-aside h1, main h1, h2 { margin: 0 0 0.4rem; }
-aside p, header p, .meter span { color: #b7aa9c; }
-aside button { width: 100%; text-align: left; display: grid; gap: 0.15rem; margin: 0.4rem 0; padding: 0.6rem 0.7rem; border-radius: 12px; border: 1px solid #3a3028; background: #211b16; }
-aside button.active { border-color: #e08a45; }
-aside span { color: #b7aa9c; font-size: 0.8rem; }
-main { overflow: auto; padding: 1.1rem 1.3rem 2rem; }
-header, .actions { display: flex; justify-content: space-between; gap: 0.6rem; align-items: start; flex-wrap: wrap; }
-.actions button, .meter { background: #211b16; }
-.actions button { border: 1px solid #3a3028; border-radius: 999px; padding: 0.4rem 0.8rem; }
-.meter, .block, .options { border: 1px solid #3a3028; border-radius: 16px; padding: 0.8rem 0.9rem; margin-top: 0.8rem; background: #181410; }
-.bar { height: 8px; background: #2a231d; border-radius: 99px; margin-top: 0.5rem; overflow: hidden; }
-.bar i { display: block; height: 100%; background: #e08a45; }
-h2 { display: flex; justify-content: space-between; font-size: 1rem; }
-h2 span { color: #f0b06a; font-weight: 500; }
-pre { white-space: pre-wrap; word-break: break-word; margin: 0.4rem 0 0; font-family: "Iowan Old Style", Palatino, Georgia, serif; line-height: 1.45; }
-.options pre, .block:last-child pre { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.82rem; }
-.empty { color: #b7aa9c; }
-.error { color: #d27262; }
+* {
+  box-sizing: border-box;
+}
+html,
+body,
+#root {
+  margin: 0;
+  height: 100%;
+  background: #100e0c;
+}
+button {
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+}
+.viewer {
+  display: grid;
+  grid-template-columns: 260px 1fr;
+  height: 100%;
+}
+aside {
+  border-right: 1px solid #3a3028;
+  padding: 1rem;
+  overflow: auto;
+  background: #181410;
+}
+aside h1,
+main h1,
+h2 {
+  margin: 0 0 0.4rem;
+}
+aside p,
+header p,
+.meter span {
+  color: #b7aa9c;
+}
+aside button {
+  width: 100%;
+  text-align: left;
+  display: grid;
+  gap: 0.15rem;
+  margin: 0.4rem 0;
+  padding: 0.6rem 0.7rem;
+  border-radius: 12px;
+  border: 1px solid #3a3028;
+  background: #211b16;
+}
+aside button.active {
+  border-color: #e08a45;
+}
+aside span {
+  color: #b7aa9c;
+  font-size: 0.8rem;
+}
+main {
+  overflow: auto;
+  padding: 1.1rem 1.3rem 2rem;
+}
+header,
+.actions {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.6rem;
+  align-items: start;
+  flex-wrap: wrap;
+}
+.actions button,
+.meter {
+  background: #211b16;
+}
+.actions button {
+  border: 1px solid #3a3028;
+  border-radius: 999px;
+  padding: 0.4rem 0.8rem;
+}
+.meter,
+.block,
+.options {
+  border: 1px solid #3a3028;
+  border-radius: 16px;
+  padding: 0.8rem 0.9rem;
+  margin-top: 0.8rem;
+  background: #181410;
+}
+.bar {
+  height: 8px;
+  background: #2a231d;
+  border-radius: 99px;
+  margin-top: 0.5rem;
+  overflow: hidden;
+}
+.bar i {
+  display: block;
+  height: 100%;
+  background: #e08a45;
+}
+h2 {
+  display: flex;
+  justify-content: space-between;
+  font-size: 1rem;
+}
+h2 span {
+  color: #f0b06a;
+  font-weight: 500;
+}
+pre {
+  white-space: pre-wrap;
+  word-break: break-word;
+  margin: 0.4rem 0 0;
+  font-family: "Iowan Old Style", Palatino, Georgia, serif;
+  line-height: 1.45;
+}
+.options pre,
+.block:last-child pre {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 0.82rem;
+}
+.empty {
+  color: #b7aa9c;
+}
+.error {
+  color: #d27262;
+}

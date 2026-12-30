@@ -42,7 +42,12 @@ adventure.turns.push({
   kind: "story",
   text: "You sneak along the hedge and hide in the shadow.",
 });
-adventure.turns.push({ id: "p2", kind: "player", mode: "do", text: "You sneak along the hedge and hide in the shadow." });
+adventure.turns.push({
+  id: "p2",
+  kind: "player",
+  mode: "do",
+  text: "You sneak along the hedge and hide in the shadow.",
+});
 const sneaky = lib.buildSuggestionPrompt(adventure, "You sneak along the hedge and hide in the shadow.", settings);
 adventure.turns.push({ id: "p3", kind: "player", mode: "do", text: "You attack the guard and scream." });
 const chaotic = lib.buildSuggestionPrompt(adventure, "The guard staggers. The lane is loud with the fight.", settings);
@@ -51,7 +56,11 @@ const ending = lib.buildSuggestionPrompt(adventure, "You die on the road. There 
 
 checks.push(
   ["suggestion prompt has recent inputs", /Recent player inputs:/.test(sneaky.messages[1].content)],
-  ["suggestion prompt has summary slot", /Summary:|Latest passage:/.test(sneaky.messages[1].content) || sneaky.messages[1].content.includes("Latest passage")],
+  [
+    "suggestion prompt has summary slot",
+    /Summary:|Latest passage:/.test(sneaky.messages[1].content) ||
+      sneaky.messages[1].content.includes("Latest passage"),
+  ],
   ["sneaky inputs present", /sneak along the hedge/i.test(sneaky.messages[1].content)],
   ["chaotic inputs present", /attack the guard/i.test(chaotic.messages[1].content)],
   ["ending flag present", /ENDING: death/.test(ending.messages[1].content)],

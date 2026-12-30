@@ -218,11 +218,15 @@ function demoReply(messages, kind) {
   const respawn = /RESPAWN: allowed/i.test(text);
   if (String(mode).toUpperCase() === "STORY" && /\b(i die|i am dead|i'm dead|i kill myself)\b/i.test(action)) {
     const death = `What you wrote happens. ${cleaned} The road, the lantern, and the unfinished errand stop with you. There is no rescue and no second chance in this telling.`;
-    return respawn ? `${death}\n\nBecause respawning is allowed, the story can return you to the road.` : `${death}\n%%ENDING%%\ndeath`;
+    return respawn
+      ? `${death}\n\nBecause respawning is allowed, the story can return you to the road.`
+      : `${death}\n%%ENDING%%\ndeath`;
   }
   if (/\b(jump off|drink poison|leap from)\b/i.test(action)) {
     const death = `The choice lands badly. ${cleaned} The fall or the dose finishes what you started. There is no rescue.`;
-    return respawn ? `${death}\n\nBecause respawning is allowed, the story can return you to the road.` : `${death}\n%%ENDING%%\ndeath`;
+    return respawn
+      ? `${death}\n\nBecause respawning is allowed, the story can return you to the road.`
+      : `${death}\n%%ENDING%%\ndeath`;
   }
   if (/\b(attack everyone|insult|reckless)\b/i.test(action)) {
     return `The choice lands badly. ${cleaned} The insult or the reckless swing answers at once. Pain, loss, or a door slammed shut follows, and nobody steps in to undo it.`;
@@ -242,10 +246,33 @@ function demoSuggestions(text) {
   const chaotic = /\b(kill|stab|burn|steal|scream|chaos|attack|poison)\b/i.test(text);
   const sneaky = /\b(sneak|hide|whisper|steal|shadow)\b/i.test(text);
   const silly = /\b(joke|dance|sing|silly|laugh)\b/i.test(text);
-  if (chaotic) return ["- Strike before anyone recovers", "- Demand what they are hiding", "- Slip away while the noise covers you", "- Do something reckless and loud"].join("\n");
-  if (sneaky) return ["- Stay in the shadow and listen", "- Pick the nearer lock", "- Leave a false trail", "- Risk one quiet question"].join("\n");
-  if (silly) return ["- Make the moment stranger", "- Bow as if this were a stage", "- Ask a ridiculous question", "- Keep a straight face and watch"].join("\n");
-  return ["- Press the advantage", "- Wait and watch the nearest person", "- Try a surprising approach", "- Ask one careful question"].join("\n");
+  if (chaotic)
+    return [
+      "- Strike before anyone recovers",
+      "- Demand what they are hiding",
+      "- Slip away while the noise covers you",
+      "- Do something reckless and loud",
+    ].join("\n");
+  if (sneaky)
+    return [
+      "- Stay in the shadow and listen",
+      "- Pick the nearer lock",
+      "- Leave a false trail",
+      "- Risk one quiet question",
+    ].join("\n");
+  if (silly)
+    return [
+      "- Make the moment stranger",
+      "- Bow as if this were a stage",
+      "- Ask a ridiculous question",
+      "- Keep a straight face and watch",
+    ].join("\n");
+  return [
+    "- Press the advantage",
+    "- Wait and watch the nearest person",
+    "- Try a surprising approach",
+    "- Ask one careful question",
+  ].join("\n");
 }
 
 async function streamDemo(requestId, messages, sender, kind) {
@@ -337,7 +364,10 @@ async function streamOpenAi(requestId, config, model, messages, temperature, sen
 
 async function streamAnthropic(requestId, config, model, messages, temperature, sender, signal) {
   if (!config.key) throw new Error("Add an Anthropic API key in Settings.");
-  const system = messages.filter((message) => message.role === "system").map((message) => message.content).join("\n\n");
+  const system = messages
+    .filter((message) => message.role === "system")
+    .map((message) => message.content)
+    .join("\n\n");
   const chat = messages
     .filter((message) => message.role !== "system")
     .map((message) => ({
@@ -506,7 +536,10 @@ ipcMain.handle("llm:stream", async (event, payload) => {
     const provider = settings.provider || "demo";
     const kind = payload.kind || "narrator";
     const temperature = payload.temperature ?? 0.9;
-    const numCtx = provider === "ollama" || provider === "demo" ? Number(settings.numCtx) || 16384 : Number(settings.cloudContext) || payload.contextLimit || 0;
+    const numCtx =
+      provider === "ollama" || provider === "demo"
+        ? Number(settings.numCtx) || 16384
+        : Number(settings.cloudContext) || payload.contextLimit || 0;
     const rawRequest =
       provider === "ollama"
         ? {
@@ -556,13 +589,37 @@ ipcMain.handle("llm:stream", async (event, payload) => {
     if (provider === "demo") {
       await streamDemo(requestId, payload.messages, loggingSender, kind);
     } else if (provider === "ollama") {
-      await streamOllama(requestId, settings, payload.model, payload.messages, temperature, loggingSender, controller.signal);
+      await streamOllama(
+        requestId,
+        settings,
+        payload.model,
+        payload.messages,
+        temperature,
+        loggingSender,
+        controller.signal,
+      );
     } else {
       const config = providerConfig(provider, settings);
       if (config.kind === "anthropic") {
-        await streamAnthropic(requestId, config, payload.model, payload.messages, temperature, loggingSender, controller.signal);
+        await streamAnthropic(
+          requestId,
+          config,
+          payload.model,
+          payload.messages,
+          temperature,
+          loggingSender,
+          controller.signal,
+        );
       } else {
-        await streamOpenAi(requestId, config, payload.model, payload.messages, temperature, loggingSender, controller.signal);
+        await streamOpenAi(
+          requestId,
+          config,
+          payload.model,
+          payload.messages,
+          temperature,
+          loggingSender,
+          controller.signal,
+        );
       }
     }
     const finished = promptLog.find((item) => item.id === requestId);

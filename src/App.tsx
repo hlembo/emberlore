@@ -254,15 +254,24 @@ function Setup({
           </article>
           <article>
             <h2>Your own key</h2>
-            <p>Grok, OpenAI, Claude, or an OpenRouter-style endpoint. Keys are stored with the macOS Keychain, never in the project.</p>
+            <p>
+              Grok, OpenAI, Claude, or an OpenRouter-style endpoint. Keys are stored with the macOS Keychain, never in
+              the project.
+            </p>
             <button className="primary" onClick={() => onChoose({ provider: "xai", model: "grok-4.7" })}>
               Set up a cloud model later
             </button>
           </article>
           <article>
             <h2>Try the hearth</h2>
-            <p>A built-in demo narrator lets you learn the desk, the voice, and the suggested actions before you connect a model.</p>
-            <button className="primary" onClick={() => onChoose({ provider: "demo", model: settings.model || "emberlore-demo" })}>
+            <p>
+              A built-in demo narrator lets you learn the desk, the voice, and the suggested actions before you connect
+              a model.
+            </p>
+            <button
+              className="primary"
+              onClick={() => onChoose({ provider: "demo", model: settings.model || "emberlore-demo" })}
+            >
               Begin with the demo narrator
             </button>
           </article>
@@ -294,14 +303,17 @@ function LibraryView({
           <h1>Your adventures</h1>
           <button onClick={onImport}>Import</button>
         </div>
-        {adventures.length === 0 ? <p className="muted">No adventures yet. Choose a world below and the first page will open.</p> : null}
+        {adventures.length === 0 ? (
+          <p className="muted">No adventures yet. Choose a world below and the first page will open.</p>
+        ) : null}
         <div className="adventure-list">
           {adventures.map((adventure) => (
             <article key={adventure.id} className="adventure-row">
               <button className="linkish" onClick={() => onOpen(adventure.id)}>
                 <strong>{adventure.title}</strong>
                 <span>
-                  {adventure.genre} · {adventure.turns.length} passages · {new Date(adventure.updatedAt).toLocaleString()}
+                  {adventure.genre} · {adventure.turns.length} passages ·{" "}
+                  {new Date(adventure.updatedAt).toLocaleString()}
                 </span>
               </button>
               <button onClick={() => onDelete(adventure.id)}>Delete</button>
@@ -380,8 +392,18 @@ function Wizard({ settings, onCreated }: { settings: Settings; onCreated: (world
           { role: "user", content: `Title: ${title}\nGenre: ${genre}\nPremise: ${premise}` },
         ],
         sections: [
-          { id: "instructions", label: "Narrator instructions", text: "Create an original interactive-fiction opening.", tokens: 12 },
-          { id: "action", label: "Player input", text: `Title: ${title}\nGenre: ${genre}\nPremise: ${premise}`, tokens: Math.ceil((title.length + genre.length + premise.length) / 3.6) },
+          {
+            id: "instructions",
+            label: "Narrator instructions",
+            text: "Create an original interactive-fiction opening.",
+            tokens: 12,
+          },
+          {
+            id: "action",
+            label: "Player input",
+            text: `Title: ${title}\nGenre: ${genre}\nPremise: ${premise}`,
+            tokens: Math.ceil((title.length + genre.length + premise.length) / 3.6),
+          },
         ],
       });
       stop();
@@ -415,7 +437,9 @@ function Wizard({ settings, onCreated }: { settings: Settings; onCreated: (world
   return (
     <main className="wizard">
       <h1>Draft a world</h1>
-      <p className="muted">Name a place, choose a genre, and describe the first trouble. Emberlore will open a playable first page.</p>
+      <p className="muted">
+        Name a place, choose a genre, and describe the first trouble. Emberlore will open a playable first page.
+      </p>
       <label>
         Title
         <input value={title} onChange={(event) => setTitle(event.target.value)} placeholder="The Glass Orchard" />
@@ -426,7 +450,12 @@ function Wizard({ settings, onCreated }: { settings: Settings; onCreated: (world
       </label>
       <label>
         Premise
-        <textarea value={premise} onChange={(event) => setPremise(event.target.value)} rows={6} placeholder="Who are you, and what has just gone wrong?" />
+        <textarea
+          value={premise}
+          onChange={(event) => setPremise(event.target.value)}
+          rows={6}
+          placeholder="Who are you, and what has just gone wrong?"
+        />
       </label>
       <label className="check">
         <input type="checkbox" checked={allowRespawn} onChange={(event) => setAllowRespawn(event.target.checked)} />
@@ -471,7 +500,10 @@ function SettingsView({
         <h2>Narrator</h2>
         <label>
           Provider
-          <select value={settings.provider} onChange={(event) => onChange({ provider: event.target.value as Provider })}>
+          <select
+            value={settings.provider}
+            onChange={(event) => onChange({ provider: event.target.value as Provider })}
+          >
             {Object.entries(PROVIDER_LABEL).map(([value, label]) => (
               <option key={value} value={value}>
                 {label}
@@ -508,7 +540,10 @@ function SettingsView({
         </label>
         <label>
           Ollama context size
-          <select value={settings.numCtx || 16384} onChange={(event) => onChange({ numCtx: Number(event.target.value) })}>
+          <select
+            value={settings.numCtx || 16384}
+            onChange={(event) => onChange({ numCtx: Number(event.target.value) })}
+          >
             {[4096, 8192, 16384, 32768, 65536].map((value) => (
               <option key={value} value={value}>
                 {value.toLocaleString()} tokens
@@ -516,7 +551,10 @@ function SettingsView({
             ))}
           </select>
         </label>
-        <p className="muted">Emberlore sends this as Ollama’s num_ctx on every request. 16,384 is a sensible default on an 18 GB Mac with a model like mistral-nemo. A larger context uses more memory. If the Mac starts swapping, lower this.</p>
+        <p className="muted">
+          Emberlore sends this as Ollama’s num_ctx on every request. 16,384 is a sensible default on an 18 GB Mac with a
+          model like mistral-nemo. A larger context uses more memory. If the Mac starts swapping, lower this.
+        </p>
         <label>
           Cloud context budget
           <input
@@ -527,7 +565,10 @@ function SettingsView({
             onChange={(event) => onChange({ cloudContext: Number(event.target.value) })}
           />
         </label>
-        <p className="muted">Leave the cloud budget at 0 to use a large default for that provider. Emberlore keeps the world setup, plot essentials, story cards, and summary, then fills the rest with recent turns.</p>
+        <p className="muted">
+          Leave the cloud budget at 0 to use a large default for that provider. Emberlore keeps the world setup, plot
+          essentials, story cards, and summary, then fills the rest with recent turns.
+        </p>
         <label>
           Temperature
           <input
@@ -542,7 +583,10 @@ function SettingsView({
       </section>
       <section>
         <h2>Keys</h2>
-        <p className="muted">Stored on this Mac with {String(secrets.encryption || "local protection")}. Leave a field blank to keep the saved key.</p>
+        <p className="muted">
+          Stored on this Mac with {String(secrets.encryption || "local protection")}. Leave a field blank to keep the
+          saved key.
+        </p>
         {[
           ["xai", "xAI / Grok"],
           ["openai", "OpenAI"],
@@ -568,16 +612,27 @@ function SettingsView({
       <section>
         <h2>Voice</h2>
         <label className="check">
-          <input type="checkbox" checked={settings.ttsEnabled} onChange={(event) => onChange({ ttsEnabled: event.target.checked })} />
+          <input
+            type="checkbox"
+            checked={settings.ttsEnabled}
+            onChange={(event) => onChange({ ttsEnabled: event.target.checked })}
+          />
           Narration on
         </label>
         <label className="check">
-          <input type="checkbox" checked={settings.ttsAuto} onChange={(event) => onChange({ ttsAuto: event.target.checked })} />
+          <input
+            type="checkbox"
+            checked={settings.ttsAuto}
+            onChange={(event) => onChange({ ttsAuto: event.target.checked })}
+          />
           Read each new passage aloud
         </label>
         <label>
           Voice source
-          <select value={settings.ttsProvider} onChange={(event) => onChange({ ttsProvider: event.target.value as Settings["ttsProvider"] })}>
+          <select
+            value={settings.ttsProvider}
+            onChange={(event) => onChange({ ttsProvider: event.target.value as Settings["ttsProvider"] })}
+          >
             <option value="system">macOS voices, offline</option>
             <option value="openai">OpenAI voices</option>
             <option value="elevenlabs">ElevenLabs</option>
@@ -585,21 +640,40 @@ function SettingsView({
         </label>
         <label>
           Speed
-          <input type="range" min={0.7} max={1.6} step={0.05} value={settings.ttsSpeed} onChange={(event) => onChange({ ttsSpeed: Number(event.target.value) })} />
+          <input
+            type="range"
+            min={0.7}
+            max={1.6}
+            step={0.05}
+            value={settings.ttsSpeed}
+            onChange={(event) => onChange({ ttsSpeed: Number(event.target.value) })}
+          />
         </label>
       </section>
       <section>
         <h2>Play</h2>
         <label className="check">
-          <input type="checkbox" checked={settings.rpgDefault} onChange={(event) => onChange({ rpgDefault: event.target.checked })} />
+          <input
+            type="checkbox"
+            checked={settings.rpgDefault}
+            onChange={(event) => onChange({ rpgDefault: event.target.checked })}
+          />
           Start new adventures with dice and stats
         </label>
         <label className="check">
-          <input type="checkbox" checked={settings.respawnDefault} onChange={(event) => onChange({ respawnDefault: event.target.checked })} />
+          <input
+            type="checkbox"
+            checked={settings.respawnDefault}
+            onChange={(event) => onChange({ respawnDefault: event.target.checked })}
+          />
           Start new adventures with respawning allowed
         </label>
         <label className="check">
-          <input type="checkbox" checked={settings.imagesEnabled} onChange={(event) => onChange({ imagesEnabled: event.target.checked })} />
+          <input
+            type="checkbox"
+            checked={settings.imagesEnabled}
+            onChange={(event) => onChange({ imagesEnabled: event.target.checked })}
+          />
           Allow optional scene images
         </label>
       </section>
@@ -781,8 +855,17 @@ function PlayView({
     const withStory = { ...nextAdventure, turns: [...nextAdventure.turns, storyTurn] };
     const fitted = buildNarratorPrompt(withStory, worldTitle, "continue", "Continue the story.", "", settings);
     const older = turnsOutsideRecent(withStory, fitted.includedTurns);
-    const summary = older.length ? localSummary(withStory.summary, older.slice(withStory.summaryThrough || 0)) : withStory.summary;
-    onChange((current) => ({ ...current, turns: withStory.turns, summary, summaryThrough: older.length, ended, suggestions: ended ? endingSuggestions() : current.suggestions }));
+    const summary = older.length
+      ? localSummary(withStory.summary, older.slice(withStory.summaryThrough || 0))
+      : withStory.summary;
+    onChange((current) => ({
+      ...current,
+      turns: withStory.turns,
+      summary,
+      summaryThrough: older.length,
+      ended,
+      suggestions: ended ? endingSuggestions() : current.suggestions,
+    }));
     if (settings.ttsEnabled && settings.ttsAuto) speakText(story);
     if (settings.imagesEnabled) paintScene(storyTurn.id, story);
 
@@ -884,7 +967,13 @@ function PlayView({
     if (actionMode !== "continue" && !cleaned) return;
     const playerText = formatPlayerAction(actionMode, cleaned || "Continue", adventure.playerName);
     const diceNote = maybeRoll(adventure, cleaned);
-    const playerTurn: Turn = { id: uid("turn"), kind: "player", mode: actionMode, text: playerText, dice: diceNote || undefined };
+    const playerTurn: Turn = {
+      id: uid("turn"),
+      kind: "player",
+      mode: actionMode,
+      text: playerText,
+      dice: diceNote || undefined,
+    };
     const nextAdventure = { ...pushUndo(adventure), turns: [...adventure.turns, playerTurn], ended: null };
     onChange(() => nextAdventure);
     setDraft("");
@@ -892,13 +981,21 @@ function PlayView({
   }
 
   async function retry(note = "") {
-    const lastStoryIndex = [...adventure.turns].map((turn, index) => ({ turn, index })).reverse().find((item) => item.turn.kind === "story")?.index;
+    const lastStoryIndex = [...adventure.turns]
+      .map((turn, index) => ({ turn, index }))
+      .reverse()
+      .find((item) => item.turn.kind === "story")?.index;
     if (lastStoryIndex == null || busy) return;
     const prior = adventure.turns.slice(0, lastStoryIndex);
     const lastPlayer = [...prior].reverse().find((turn) => turn.kind === "player");
     const nextAdventure = { ...pushUndo(adventure), turns: prior, ended: null };
     onChange(() => nextAdventure);
-    await generate(nextAdventure, lastPlayer?.mode || "continue", `${lastPlayer?.text || "Continue the story."}${note ? `\nRetry note: ${note}` : ""}`, lastPlayer?.dice || "");
+    await generate(
+      nextAdventure,
+      lastPlayer?.mode || "continue",
+      `${lastPlayer?.text || "Continue the story."}${note ? `\nRetry note: ${note}` : ""}`,
+      lastPlayer?.dice || "",
+    );
   }
 
   function stopSpeech() {
@@ -931,7 +1028,9 @@ function PlayView({
         const started = Date.now();
         const total = Math.max(text.length, 1);
         element.ontimeupdate = () => {
-          const ratio = element.duration ? element.currentTime / element.duration : (Date.now() - started) / (total * 60);
+          const ratio = element.duration
+            ? element.currentTime / element.duration
+            : (Date.now() - started) / (total * 60);
           const index = Math.min(sentences.length - 1, Math.floor(ratio * sentences.length));
           setSpoken(sentences[index] || "");
         };
@@ -958,11 +1057,16 @@ function PlayView({
     setSpoken(sentence);
     const utterance = new SpeechSynthesisUtterance(sentence);
     utterance.rate = settings.ttsSpeed;
-    const voice = voices.find((item) => item.name === settings.ttsVoice) || voices.find((item) => item.lang.startsWith("en"));
+    const voice =
+      voices.find((item) => item.name === settings.ttsVoice) || voices.find((item) => item.lang.startsWith("en"));
     if (voice) utterance.voice = voice;
     utterance.onend = () => speakSentences(sentences, index + 1);
     utterance.onerror = () => {
-      window.emberlore.systemSpeak({ text: sentences.slice(index).join(" "), voice: settings.ttsVoice, speed: settings.ttsSpeed });
+      window.emberlore.systemSpeak({
+        text: sentences.slice(index).join(" "),
+        voice: settings.ttsVoice,
+        speed: settings.ttsSpeed,
+      });
     };
     window.speechSynthesis.speak(utterance);
   }
@@ -1011,7 +1115,11 @@ function PlayView({
         <div className="story" ref={storyRef}>
           {adventure.turns.map((turn) => (
             <article key={turn.id} className={turn.kind}>
-              {turn.kind === "player" ? <p className="player-line">{turn.text}</p> : <StoryText text={turn.text} spoken={spoken} />}
+              {turn.kind === "player" ? (
+                <p className="player-line">{turn.text}</p>
+              ) : (
+                <StoryText text={turn.text} spoken={spoken} />
+              )}
               {turn.dice ? <p className="dice">{turn.dice}</p> : null}
               {turn.image ? <img className="scene" src={turn.image} alt="" /> : null}
               {turn.kind === "story" ? (
@@ -1063,7 +1171,10 @@ function PlayView({
             onClick={() => {
               window.speechSynthesis.cancel();
               const sentences = splitSentences(latestStory?.text || "");
-              const index = Math.max(0, sentences.findIndex((sentence) => sentence === spoken));
+              const index = Math.max(
+                0,
+                sentences.findIndex((sentence) => sentence === spoken),
+              );
               speakSentences(sentences, Math.min(sentences.length - 1, index + 1));
             }}
           >
@@ -1119,7 +1230,9 @@ function PlayView({
           <textarea
             value={draft}
             onChange={(event) => setDraft(event.target.value)}
-            placeholder={mode === "say" ? "What do you say?" : mode === "story" ? "Write what happens…" : "What do you do?"}
+            placeholder={
+              mode === "say" ? "What do you say?" : mode === "story" ? "Write what happens…" : "What do you do?"
+            }
             rows={3}
             onKeyDown={(event) => {
               if (event.key === "Enter" && !event.shiftKey) {
@@ -1145,19 +1258,34 @@ function PlayView({
           <div className="stack">
             <label>
               Your name
-              <input value={adventure.playerName} onChange={(event) => onChange((current) => ({ ...current, playerName: event.target.value }))} />
+              <input
+                value={adventure.playerName}
+                onChange={(event) => onChange((current) => ({ ...current, playerName: event.target.value }))}
+              />
             </label>
             <label>
               Plot essentials
-              <textarea value={adventure.plotEssentials} onChange={(event) => onChange((current) => ({ ...current, plotEssentials: event.target.value }))} rows={7} />
+              <textarea
+                value={adventure.plotEssentials}
+                onChange={(event) => onChange((current) => ({ ...current, plotEssentials: event.target.value }))}
+                rows={7}
+              />
             </label>
             <label>
               Author's note
-              <textarea value={adventure.authorsNote} onChange={(event) => onChange((current) => ({ ...current, authorsNote: event.target.value }))} rows={5} />
+              <textarea
+                value={adventure.authorsNote}
+                onChange={(event) => onChange((current) => ({ ...current, authorsNote: event.target.value }))}
+                rows={5}
+              />
             </label>
             <label>
               Summary
-              <textarea value={adventure.summary} onChange={(event) => onChange((current) => ({ ...current, summary: event.target.value }))} rows={5} />
+              <textarea
+                value={adventure.summary}
+                onChange={(event) => onChange((current) => ({ ...current, summary: event.target.value }))}
+                rows={5}
+              />
             </label>
             <div className="row">
               <button onClick={undo}>Undo</button>
@@ -1168,7 +1296,10 @@ function PlayView({
                   if (!name) return;
                   onChange((current) => ({
                     ...current,
-                    slots: [...current.slots, { id: uid("slot"), name, savedAt: nowIso(), snapshot: snapshotOf(current) }],
+                    slots: [
+                      ...current.slots,
+                      { id: uid("slot"), name, savedAt: nowIso(), snapshot: snapshotOf(current) },
+                    ],
                   }));
                 }}
               >
@@ -1190,12 +1321,7 @@ function PlayView({
             ))}
           </div>
         ) : null}
-        {panel === "cards" ? (
-          <CardEditor
-            adventure={adventure}
-            onChange={onChange}
-          />
-        ) : null}
+        {panel === "cards" ? <CardEditor adventure={adventure} onChange={onChange} /> : null}
         {panel === "cast" ? (
           <div className="stack">
             {adventure.characters.map((character) => (
@@ -1244,7 +1370,10 @@ function PlayView({
                   type="number"
                   value={value}
                   onChange={(event) =>
-                    onChange((current) => ({ ...current, stats: { ...current.stats, [key]: Number(event.target.value) } }))
+                    onChange((current) => ({
+                      ...current,
+                      stats: { ...current.stats, [key]: Number(event.target.value) },
+                    }))
                   }
                 />
               </label>
@@ -1257,7 +1386,10 @@ function PlayView({
                 onChange={(event) =>
                   onChange((current) => ({
                     ...current,
-                    inventory: event.target.value.split("\n").map((item) => item.trim()).filter(Boolean),
+                    inventory: event.target.value
+                      .split("\n")
+                      .map((item) => item.trim())
+                      .filter(Boolean),
                   }))
                 }
               />
@@ -1282,7 +1414,13 @@ function StoryText({ text, spoken }: { text: string; spoken: string }) {
   );
 }
 
-function CardEditor({ adventure, onChange }: { adventure: Adventure; onChange: (recipe: (adventure: Adventure) => Adventure) => void }) {
+function CardEditor({
+  adventure,
+  onChange,
+}: {
+  adventure: Adventure;
+  onChange: (recipe: (adventure: Adventure) => Adventure) => void;
+}) {
   return (
     <div className="stack">
       {adventure.cards.map((card) => (
@@ -1292,7 +1430,9 @@ function CardEditor({ adventure, onChange }: { adventure: Adventure; onChange: (
             onChange={(event) =>
               onChange((current) => ({
                 ...current,
-                cards: current.cards.map((item) => (item.id === card.id ? { ...item, name: event.target.value } : item)),
+                cards: current.cards.map((item) =>
+                  item.id === card.id ? { ...item, name: event.target.value } : item,
+                ),
               }))
             }
           />
@@ -1301,7 +1441,9 @@ function CardEditor({ adventure, onChange }: { adventure: Adventure; onChange: (
             onChange={(event) =>
               onChange((current) => ({
                 ...current,
-                cards: current.cards.map((item) => (item.id === card.id ? { ...item, keys: event.target.value } : item)),
+                cards: current.cards.map((item) =>
+                  item.id === card.id ? { ...item, keys: event.target.value } : item,
+                ),
               }))
             }
           />
@@ -1311,7 +1453,9 @@ function CardEditor({ adventure, onChange }: { adventure: Adventure; onChange: (
             onChange={(event) =>
               onChange((current) => ({
                 ...current,
-                cards: current.cards.map((item) => (item.id === card.id ? { ...item, entry: event.target.value } : item)),
+                cards: current.cards.map((item) =>
+                  item.id === card.id ? { ...item, entry: event.target.value } : item,
+                ),
               }))
             }
           />

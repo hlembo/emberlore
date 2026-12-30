@@ -97,7 +97,9 @@ export function buildNarratorPrompt(
   const budget = Math.max(1200, limit - replyReserve);
 
   const setup = worldSetupText(adventure, worldTitle);
-  const characters = adventure.characters.map((character) => `${character.name} (${character.role}): ${character.notes}`).join("\n") || "(none)";
+  const characters =
+    adventure.characters.map((character) => `${character.name} (${character.role}): ${character.notes}`).join("\n") ||
+    "(none)";
   const essentials = adventure.plotEssentials || "(none)";
   const note = adventure.authorsNote || "(none)";
   const summary = adventure.summary || "(none yet)";
@@ -147,7 +149,11 @@ export function buildNarratorPrompt(
     section("summary", "Running summary", summary),
     section("pack", "Inventory and stats", pack),
     section("recent", "Recent turns", recent),
-    section("action", "Player input", `PLAYER ACTION (${mode.toUpperCase()}):\n${actionText}${diceNote ? `\n${diceNote}` : ""}\nRESPAWN: ${adventure.allowRespawn ? "allowed" : "off"}`),
+    section(
+      "action",
+      "Player input",
+      `PLAYER ACTION (${mode.toUpperCase()}):\n${actionText}${diceNote ? `\n${diceNote}` : ""}\nRESPAWN: ${adventure.allowRespawn ? "allowed" : "off"}`,
+    ),
   ];
 
   const user = sections

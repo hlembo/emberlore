@@ -26,7 +26,11 @@ const settings = { ...lib.defaultSettings(), provider: "ollama", model: "mistral
 let adventure = lib.adventureFromWorld(world, "Traveler", false);
 
 for (let turn = 1; turn <= 42; turn += 1) {
-  adventure.turns.push({ id: `p${turn}`, kind: "player", text: `You walk farther along the hedges and count milestone ${turn}.` });
+  adventure.turns.push({
+    id: `p${turn}`,
+    kind: "player",
+    text: `You walk farther along the hedges and count milestone ${turn}.`,
+  });
   const built = lib.buildNarratorPrompt(adventure, world.title, "do", adventure.turns.at(-1).text, "", settings);
   adventure.turns.push({
     id: `s${turn}`,
@@ -41,9 +45,15 @@ for (let turn = 1; turn <= 42; turn += 1) {
   }
   if (turn === 1 || turn === 8 || turn === 42) {
     const prompt = built.messages.map((message) => message.content).join("\n");
-    console.log(`turn ${turn}: promptTokens=${built.promptTokens} included=${built.includedTurns} omitted=${built.omittedTurns} summary=${adventure.summary ? "yes" : "no"}`);
+    console.log(
+      `turn ${turn}: promptTokens=${built.promptTokens} included=${built.includedTurns} omitted=${built.omittedTurns} summary=${adventure.summary ? "yes" : "no"}`,
+    );
     for (const fact of ["Mara Venn", "Ashen Gate", "Harrow", "sealed lantern", "lantern courier"]) {
-      if (!prompt.toLowerCase().includes(fact.toLowerCase()) && !adventure.summary.toLowerCase().includes(fact.toLowerCase()) && !adventure.plotEssentials.toLowerCase().includes(fact.toLowerCase())) {
+      if (
+        !prompt.toLowerCase().includes(fact.toLowerCase()) &&
+        !adventure.summary.toLowerCase().includes(fact.toLowerCase()) &&
+        !adventure.plotEssentials.toLowerCase().includes(fact.toLowerCase())
+      ) {
         // checked below on the final prompt
       }
     }
@@ -51,12 +61,26 @@ for (let turn = 1; turn <= 42; turn += 1) {
 }
 
 const tight = lib.buildNarratorPrompt(adventure, world.title, "do", "You ask who is still waiting.", "", settings);
-const wide = lib.buildNarratorPrompt(adventure, world.title, "do", "You ask who is still waiting.", "", { ...settings, numCtx: 16384 });
+const wide = lib.buildNarratorPrompt(adventure, world.title, "do", "You ask who is still waiting.", "", {
+  ...settings,
+  numCtx: 16384,
+});
 const finalText = tight.messages.map((message) => message.content).join("\n");
 const facts = ["Mara Venn", "Ashen Gate", "Harrow", "sealed lantern", "lantern courier", "eleven"];
 const missing = facts.filter((fact) => !finalText.toLowerCase().includes(fact.toLowerCase()));
-console.log("tight", { tokens: tight.promptTokens, limit: tight.contextLimit, included: tight.includedTurns, omitted: tight.omittedTurns, cards: tight.triggeredCards });
-console.log("wide", { tokens: wide.promptTokens, limit: wide.contextLimit, included: wide.includedTurns, omitted: wide.omittedTurns });
+console.log("tight", {
+  tokens: tight.promptTokens,
+  limit: tight.contextLimit,
+  included: tight.includedTurns,
+  omitted: tight.omittedTurns,
+  cards: tight.triggeredCards,
+});
+console.log("wide", {
+  tokens: wide.promptTokens,
+  limit: wide.contextLimit,
+  included: wide.includedTurns,
+  omitted: wide.omittedTurns,
+});
 console.log("summary", adventure.summary.slice(0, 400));
 if (missing.length) {
   console.error("MISSING", missing);
@@ -104,6 +128,9 @@ if (!sent.includes("Mara Venn") || !sent.includes("Ashen Gate")) {
   console.error("Mock request lost early facts");
   process.exit(1);
 }
-fs.writeFileSync("/tmp/emberlore-context-test.json", JSON.stringify({ tight, summary: adventure.summary, request: received[0] }, null, 2));
+fs.writeFileSync(
+  "/tmp/emberlore-context-test.json",
+  JSON.stringify({ tight, summary: adventure.summary, request: received[0] }, null, 2),
+);
 console.log("PASS 42-turn context test");
 void createRequire;
